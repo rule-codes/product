@@ -1,0 +1,11 @@
+description: "The Product n-ary cartesian product type using parameter packs in Swift."
+topics:
+  - primitives
+  - product-type
+  - parameter-packs
+  - data-structures
+  - type-safety
+homepage: "https://rule.codes"
+readme:
+  family: E
+layer: atoms
