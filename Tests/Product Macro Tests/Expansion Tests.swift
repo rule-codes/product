@@ -1,233 +1,235 @@
-import SwiftSyntaxMacroExpansion
-import SwiftSyntaxMacrosGenericTestSupport
-import Testing
+#if Macro
+    import SwiftSyntaxMacroExpansion
+    import SwiftSyntaxMacrosGenericTestSupport
+    import Testing
 
-@testable import Product_Macro_Plugin
+    @testable import Product_Macro_Plugin
 
-private let productMacros: [String: MacroSpec] = [
-    "Product": MacroSpec(type: Product_Macro_Plugin::Macro.self)
-]
+    private let productMacros: [String: MacroSpec] = [
+        "Product": MacroSpec(type: Product_Macro_Plugin::Product.self)
+    ]
 
-private func expectProductExpansion(
-    _ originalSource: String,
-    expandedSource: String,
-    diagnostics: [DiagnosticSpec] = [],
-    fileID: StaticString = #fileID,
-    filePath: StaticString = #filePath,
-    line: UInt = #line,
-    column: UInt = #column
-) {
-    assertMacroExpansion(
-        originalSource,
-        expandedSource: expandedSource,
-        diagnostics: diagnostics,
-        macroSpecs: productMacros,
-        failureHandler: { failure in
-            Issue.record(
-                Comment(rawValue: failure.message),
-                sourceLocation: SourceLocation(
-                    fileID: failure.location.fileID.description,
-                    filePath: failure.location.filePath.description,
-                    line: Int(failure.location.line),
-                    column: Int(failure.location.column)
+    private func expectProductExpansion(
+        _ originalSource: String,
+        expandedSource: String,
+        diagnostics: [DiagnosticSpec] = [],
+        fileID: StaticString = #fileID,
+        filePath: StaticString = #filePath,
+        line: UInt = #line,
+        column: UInt = #column
+    ) {
+        assertMacroExpansion(
+            originalSource,
+            expandedSource: expandedSource,
+            diagnostics: diagnostics,
+            macroSpecs: productMacros,
+            failureHandler: { failure in
+                Issue.record(
+                    Comment(rawValue: failure.message),
+                    sourceLocation: SourceLocation(
+                        fileID: failure.location.fileID.description,
+                        filePath: failure.location.filePath.description,
+                        line: Int(failure.location.line),
+                        column: Int(failure.location.column)
+                    )
                 )
-            )
-        },
-        fileID: fileID,
-        filePath: filePath,
-        line: line,
-        column: column
-    )
-}
+            },
+            fileID: fileID,
+            filePath: filePath,
+            line: line,
+            column: column
+        )
+    }
 
-extension `Derivation Tests`.`Product Derivation Tests` {
-    @Suite
-    struct Expansion {
-        @Test
-        func `protocol expands to its operation product`() {
-            expectProductExpansion(
-                """
-                enum Greeting {
-                    @Product
-                    protocol `Protocol` {
-                        func greet(name: String) -> String
-                    }
-                }
-                """,
-                expandedSource: """
+    extension `Derivation Tests`.`Product Derivation Tests` {
+        @Suite
+        struct Expansion {
+            @Test
+            func `protocol expands to its operation product`() {
+                expectProductExpansion(
+                    """
                     enum Greeting {
+                        @Product
                         protocol `Protocol` {
                             func greet(name: String) -> String
                         }
-
-                        struct Product: `Protocol` {
-                            private let `_greet`: (String) -> String
-
-                            init(greet: @escaping (String) -> String) {
-                                self.`_greet` = greet
+                    }
+                    """,
+                    expandedSource: """
+                        enum Greeting {
+                            protocol `Protocol` {
+                                func greet(name: String) -> String
                             }
 
-                            func greet(name: String) -> String {
-                                return (self.`_greet`)(name)
+                            struct Product: `Protocol` {
+                                private let `_greet`: (String) -> String
+
+                                init(greet: @escaping (String) -> String) {
+                                    self.`_greet` = greet
+                                }
+
+                                func greet(name: String) -> String {
+                                    return (self.`_greet`)(name)
+                                }
                             }
                         }
-                    }
-                    """
-            )
-        }
+                        """
+                )
+            }
 
-        @Test
-        func `parameter ownership is preserved by the operation field`() {
-            expectProductExpansion(
-                """
-                enum Transform {
-                    @Product
-                    protocol `Protocol` {
-                        associatedtype Input: ~Copyable
-                        associatedtype Output: ~Copyable
-                        func transform(_ input: borrowing Input, into output: consuming Output)
-                    }
-                }
-                """,
-                expandedSource: """
+            @Test
+            func `parameter ownership is preserved by the operation field`() {
+                expectProductExpansion(
+                    """
                     enum Transform {
+                        @Product
                         protocol `Protocol` {
                             associatedtype Input: ~Copyable
                             associatedtype Output: ~Copyable
                             func transform(_ input: borrowing Input, into output: consuming Output)
                         }
-
-                        struct Product<Input: ~Copyable, Output: ~Copyable>: `Protocol` {
-                            private let `_transform`: (borrowing Input, consuming Output) -> Void
-
-                            init(transform: @escaping (borrowing Input, consuming Output) -> Void) {
-                                self.`_transform` = transform
+                    }
+                    """,
+                    expandedSource: """
+                        enum Transform {
+                            protocol `Protocol` {
+                                associatedtype Input: ~Copyable
+                                associatedtype Output: ~Copyable
+                                func transform(_ input: borrowing Input, into output: consuming Output)
                             }
 
-                            func transform(_ input: borrowing Input, into output: consuming Output) {
-                                (self.`_transform`)(input, output)
+                            struct Product<Input: ~Copyable, Output: ~Copyable>: `Protocol` {
+                                private let `_transform`: (borrowing Input, consuming Output) -> Void
+
+                                init(transform: @escaping (borrowing Input, consuming Output) -> Void) {
+                                    self.`_transform` = transform
+                                }
+
+                                func transform(_ input: borrowing Input, into output: consuming Output) {
+                                    (self.`_transform`)(input, output)
+                                }
                             }
                         }
-                    }
-                    """
-            )
-        }
+                        """
+                )
+            }
 
-        @Test
-        func `inout parameters are forwarded with an inout argument`() {
-            expectProductExpansion(
-                """
-                enum Mutation {
-                    @Product
-                    protocol `Protocol` {
-                        associatedtype Value
-                        func mutate(_ value: inout Value)
-                    }
-                }
-                """,
-                expandedSource: """
+            @Test
+            func `inout parameters are forwarded with an inout argument`() {
+                expectProductExpansion(
+                    """
                     enum Mutation {
+                        @Product
                         protocol `Protocol` {
                             associatedtype Value
                             func mutate(_ value: inout Value)
                         }
-
-                        struct Product<Value>: `Protocol` {
-                            private let `_mutate`: (inout Value) -> Void
-
-                            init(mutate: @escaping (inout Value) -> Void) {
-                                self.`_mutate` = mutate
+                    }
+                    """,
+                    expandedSource: """
+                        enum Mutation {
+                            protocol `Protocol` {
+                                associatedtype Value
+                                func mutate(_ value: inout Value)
                             }
 
-                            func mutate(_ value: inout Value) {
-                                (self.`_mutate`)(&value)
+                            struct Product<Value>: `Protocol` {
+                                private let `_mutate`: (inout Value) -> Void
+
+                                init(mutate: @escaping (inout Value) -> Void) {
+                                    self.`_mutate` = mutate
+                                }
+
+                                func mutate(_ value: inout Value) {
+                                    (self.`_mutate`)(&value)
+                                }
                             }
                         }
-                    }
-                    """
-            )
-        }
+                        """
+                )
+            }
 
-        @Test
-        func `unsupported requirements are diagnosed instead of discarded`() {
-            expectProductExpansion(
-                """
-                enum Greeting {
-                    @Product
-                    protocol `Protocol` {
-                        var salutation: String { get }
-                        func greet<Value>(name: Value) -> String
-                    }
-                }
-                """,
-                expandedSource: """
+            @Test
+            func `unsupported requirements are diagnosed instead of discarded`() {
+                expectProductExpansion(
+                    """
                     enum Greeting {
+                        @Product
                         protocol `Protocol` {
                             var salutation: String { get }
                             func greet<Value>(name: Value) -> String
                         }
                     }
                     """,
-                diagnostics: [
-                    DiagnosticSpec(
-                        message: "@Product cannot represent every requirement: `greet` is generic; stored operation fields cannot be generic.",
-                        line: 2,
-                        column: 5
-                    )
-                ]
-            )
-        }
+                    expandedSource: """
+                        enum Greeting {
+                            protocol `Protocol` {
+                                var salutation: String { get }
+                                func greet<Value>(name: Value) -> String
+                            }
+                        }
+                        """,
+                    diagnostics: [
+                        DiagnosticSpec(
+                            message: "@Product cannot represent every requirement: `greet` is generic; stored operation fields cannot be generic.",
+                            line: 2,
+                            column: 5
+                        )
+                    ]
+                )
+            }
 
-        @Test
-        func `mutable property requirements are rejected`() {
-            expectProductExpansion(
-                """
-                enum Counter {
-                    @Product
-                    protocol `Protocol` {
-                        var value: Int { get set }
-                    }
-                }
-                """,
-                expandedSource: """
+            @Test
+            func `mutable property requirements are rejected`() {
+                expectProductExpansion(
+                    """
                     enum Counter {
+                        @Product
                         protocol `Protocol` {
                             var value: Int { get set }
                         }
                     }
                     """,
-                diagnostics: [
-                    DiagnosticSpec(
-                        message: "@Product cannot represent every requirement: `var value: Int { get set }` is not a getter-only property requirement.",
-                        line: 2,
-                        column: 5
-                    )
-                ]
-            )
-        }
+                    expandedSource: """
+                        enum Counter {
+                            protocol `Protocol` {
+                                var value: Int { get set }
+                            }
+                        }
+                        """,
+                    diagnostics: [
+                        DiagnosticSpec(
+                            message: "@Product cannot represent every requirement: `var value: Int { get set }` is not a getter-only property requirement.",
+                            line: 2,
+                            column: 5
+                        )
+                    ]
+                )
+            }
 
-        @Test
-        func `non protocol attachment is diagnosed`() {
-            expectProductExpansion(
-                """
-                enum Greeting {
-                    @Product
-                    struct Model {}
-                }
-                """,
-                expandedSource: """
+            @Test
+            func `non protocol attachment is diagnosed`() {
+                expectProductExpansion(
+                    """
                     enum Greeting {
+                        @Product
                         struct Model {}
                     }
                     """,
-                diagnostics: [
-                    DiagnosticSpec(
-                        message: "@Product applies to a protocol declaration only.",
-                        line: 2,
-                        column: 5
-                    )
-                ]
-            )
+                    expandedSource: """
+                        enum Greeting {
+                            struct Model {}
+                        }
+                        """,
+                    diagnostics: [
+                        DiagnosticSpec(
+                            message: "@Product applies to a protocol declaration only.",
+                            line: 2,
+                            column: 5
+                        )
+                    ]
+                )
+            }
         }
     }
-}
+#endif

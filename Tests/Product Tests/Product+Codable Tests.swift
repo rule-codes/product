@@ -1,5 +1,5 @@
 import Foundation
-import Product_Foundation_Integration
+import Product
 import Testing
 
 extension `Product Tests`.`Products preserve component arity through operations and checked conformances`.`Product operations preserve positional values arity and capabilities`

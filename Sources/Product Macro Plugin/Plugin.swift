@@ -1,7 +1,14 @@
-import SwiftCompilerPlugin
-import SwiftSyntaxMacros
+#if Macro
+    import SwiftCompilerPlugin
+    import SwiftSyntaxMacros
 
-@main
-struct Plugin: CompilerPlugin {
-    let providingMacros: [any SwiftSyntaxMacros.Macro.Type] = [Macro.self, Memberwise.self, Draft.self]
-}
+    @main struct Plugin: CompilerPlugin {
+        let providingMacros: [any SwiftSyntaxMacros.Macro.Type] = [
+            Product.self, Memberwise.self, Draft.self, Structural.self,
+        ]
+    }
+#else
+    @main enum Plugin {
+        static func main() {}
+    }
+#endif

@@ -13,13 +13,14 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-        .library(name: "Structural Macro", targets: ["Structural Macro"]),
-        .library(name: "Product Syntax", targets: ["Product Syntax"]),
         .library(name: "Product", targets: ["Product"]),
-
-        .library(name: "Product Foundation Integration", targets: ["Product Foundation Integration"]),
-        .library(name: "Product Test Support", targets: ["Product Test Support"]),
         .library(name: "Product Macro", targets: ["Product Macro"]),
+    ],
+    traits: [
+        .trait(
+            name: "Macro",
+            description: "Product Macro: the macros @Product, @Memberwise, @Draft and @_Structural, which take swift-syntax, algebra and operation"
+        )
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/algebra", branch: "main"),
@@ -27,86 +28,34 @@ let package = Package(
         .package(url: "https://github.com/swiftlang/swift-syntax.git", "604.0.0"..<"605.0.0"),
     ],
     targets: [
-        .macro(
-            name: "Structural Macro Plugin",
-            dependencies: [
-                .target(name: "Structural Macro Core"),
-                .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
-                .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
-            ]
-        ),
-        .target(name: "Structural Macro", dependencies: [.target(name: "Structural Macro Plugin")]),
-        .target(
-            name: "Structural Macro Core",
-            dependencies: [
-                .product(name: "Type Algebra Syntax", package: "algebra"),
-                .product(name: "SwiftSyntax", package: "swift-syntax"),
-                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
-            ]
-        ),
-        .target(
-            name: "Product Syntax",
-            dependencies: [
-                .product(name: "Type Algebra Syntax", package: "algebra"),
-                .product(name: "Operation Syntax", package: "operation"),
-                .product(name: "SwiftSyntax", package: "swift-syntax"),
-            ]
-        ),
         .target(
             name: "Product",
             dependencies: [],
             path: "Sources/Product"
         ),
-
-        .target(
-            name: "Product Foundation Integration",
-            dependencies: [
-                .target(name: "Product")
-            ],
-            path: "Sources/Product Foundation Integration"
-        ),
-        .target(
-            name: "Product Test Support",
-            dependencies: [
-                .target(name: "Product")
-            ],
-            path: "Tests/Support"
-        ),
         .testTarget(
             name: "Product Tests",
             dependencies: [
-                .target(name: "Product"),
-                .target(name: "Product Test Support"),
-                .target(name: "Product Foundation Integration"),
+                .target(name: "Product")
             ],
             path: "Tests/Product Tests",
             resources: [.copy("Fixtures")]
         ),
         .target(
-            name: "Product Macro Core",
+            name: "Product Macro",
             dependencies: [
-                .product(name: "Type Algebra Syntax", package: "algebra"),
-                .target(name: "Product Syntax"),
-                .product(name: "Operation Syntax", package: "operation"),
-                .product(name: "SwiftSyntax", package: "swift-syntax"),
-                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
+                .target(name: "Product Macro Plugin")
             ]
         ),
         .macro(
             name: "Product Macro Plugin",
             dependencies: [
-                .target(name: "Product Macro Core"),
                 .product(name: "Type Algebra Syntax", package: "algebra"),
+                .product(name: "Operation Syntax", package: "operation"),
                 .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
+                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
                 .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
-            ]
-        ),
-        .target(
-            name: "Product Macro",
-            dependencies: [
-                .target(name: "Structural Macro"),
-                .target(name: "Product Macro Plugin"),
             ]
         ),
         .testTarget(
@@ -114,7 +63,6 @@ let package = Package(
             dependencies: [
                 .product(name: "Operation Syntax", package: "operation"),
                 .target(name: "Product Macro"),
-                .target(name: "Product Macro Core"),
                 .target(name: "Product Macro Plugin"),
                 .product(name: "SwiftParser", package: "swift-syntax"),
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
