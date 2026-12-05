@@ -1,7 +1,8 @@
 #if Macro
+    import Product_Syntax
     import SwiftSyntax
     import SwiftSyntaxBuilder
-    import Type_Algebra_Syntax
+    import Algebra_Shape_Macro_Support
 
     extension Product {
         enum Value {
@@ -10,13 +11,13 @@
     }
 
     extension Product.Value.Derivation {
-        private static func fields(of declaration: some DeclGroupSyntax) throws(Type.Failure) -> (StructDeclSyntax, [Type.Syntax.Properties.Field]) {
+        private static func fields(of declaration: some DeclGroupSyntax) throws(Algebra.Shape.Failure) -> (StructDeclSyntax, [Algebra.Shape.Syntax.Properties.Field]) {
             guard let structure = declaration.as(StructDeclSyntax.self) else {
-                throw Type.Failure("Value-product derivations require a struct.")
+                throw Algebra.Shape.Failure("Value-product derivations require a struct.")
             }
-            let properties = Type.Syntax.Properties(structure)
+            let properties = Algebra.Shape.Syntax.Properties(structure)
             guard properties.diagnostics.isEmpty else {
-                throw Type.Failure(properties.diagnostics.joined(separator: "; "))
+                throw Algebra.Shape.Failure(properties.diagnostics.joined(separator: "; "))
             }
             return (structure, properties.fields)
         }
@@ -25,17 +26,17 @@
             structure.modifiers.first { ["public", "package"].contains($0.name.text) }.map { "\($0.name.text) " } ?? ""
         }
 
-        static func memberwise(_ declaration: some DeclGroupSyntax) throws(Type.Failure) -> [DeclSyntax] {
+        static func memberwise(_ declaration: some DeclGroupSyntax) throws(Algebra.Shape.Failure) -> [DeclSyntax] {
             let (structure, stored) = try fields(of: declaration)
             do {
-                let record = try Type.Syntax.Record(
+                let record = try Algebra.Shape.Syntax.Record(
                     stored.map { field in
                         let escaping = field.type.is(FunctionTypeSyntax.self) ? "@escaping " : ""
                         return .init(
                             field.name,
                             type: field.type.trimmedDescription,
                             argument: escaping + field.type.trimmedDescription,
-                            initial: field.defaultValue?.trimmedDescription,
+                            initial: field.initial?.trimmedDescription,
                             mutable: field.isMutable
                         )
                     }
@@ -44,44 +45,44 @@
                     DeclSyntax(
                         stringLiteral: try record.initializer(
                             access: access(structure),
-                            parameters: stored.filter { $0.isMutable || $0.defaultValue == nil }.map(\.name)
+                            parameters: stored.filter { $0.isMutable || $0.initial == nil }.map(\.name)
                         )
                     )
                 ]
             } catch {
-                throw Type.Failure(converting: error)
+                throw Algebra.Shape.Failure(converting: error)
             }
         }
-        static func draft(_ declaration: some DeclGroupSyntax, excluding excluded: [String]) throws(Type.Failure) -> [DeclSyntax] {
+        static func draft(_ declaration: some DeclGroupSyntax, excluding excluded: [String]) throws(Algebra.Shape.Failure) -> [DeclSyntax] {
             let (structure, stored) = try fields(of: declaration)
             do {
                 guard Set(excluded).count == excluded.count, Set(excluded).isSubset(of: Set(stored.map(\.name))) else {
-                    throw Type.Failure("Draft exclusions must name distinct stored properties.")
+                    throw Algebra.Shape.Failure("Draft exclusions must name distinct stored properties.")
                 }
                 guard !stored.contains(where: { ["Draft", "draft"].contains($0.name) }) else {
-                    throw Type.Failure("Draft owns the draft projection and nested Draft type.")
+                    throw Algebra.Shape.Failure("Draft owns the draft projection and nested Draft type.")
                 }
-                let algebra = try Type.Record(stored.map { .init($0.name, .atom(.init($0.type.trimmedDescription, scope: ["Swift"]))) })
+                let algebra = try Algebra.Shape.Record(stored.map { .init($0.name, .atom(.init($0.type.trimmedDescription, scope: ["Swift"]))) })
                 let selection = try algebra.excluding(excluded)
                 let selected = selection.indices.map { stored[$0] }
                 guard !selected.isEmpty, selected.allSatisfy(\.isMutable) else {
-                    throw Type.Failure("A writable draft must select at least one field, all mutable.")
+                    throw Algebra.Shape.Failure("A writable draft must select at least one field, all mutable.")
                 }
                 let visibility = access(structure)
                 let properties = selected.map { field in
-                    "\(visibility)var \(field.name): \(field.type.trimmedDescription)" + (field.defaultValue.map { " = \($0.trimmedDescription)" } ?? "")
+                    "\(visibility)var \(field.name): \(field.type.trimmedDescription)" + (field.initial.map { " = \($0.trimmedDescription)" } ?? "")
                 }
                 guard let first = stored.firstIndex(where: { !excluded.contains($0.name) }) else {
-                    throw Type.Failure("A writable draft must select at least one field, all mutable.")
+                    throw Algebra.Shape.Failure("A writable draft must select at least one field, all mutable.")
                 }
                 var parameters: [String] = []
                 for (index, field) in stored.enumerated() {
                     if index == first { parameters.append("_ draft: Draft") }
-                    if excluded.contains(field.name), field.isMutable || field.defaultValue == nil {
-                        parameters.append("\(field.name): \(field.type.trimmedDescription)" + (field.defaultValue.map { " = \($0.trimmedDescription)" } ?? ""))
+                    if excluded.contains(field.name), field.isMutable || field.initial == nil {
+                        parameters.append("\(field.name): \(field.type.trimmedDescription)" + (field.initial.map { " = \($0.trimmedDescription)" } ?? ""))
                     }
                 }
-                let assignments = stored.filter { $0.isMutable || $0.defaultValue == nil }.map { field in
+                let assignments = stored.filter { $0.isMutable || $0.initial == nil }.map { field in
                     "self.\(field.name) = \(excluded.contains(field.name) ? field.name : "draft.\(field.name)")"
                 }
                 return [
@@ -110,7 +111,7 @@
                     ),
                 ]
             } catch {
-                throw Type.Failure(converting: error)
+                throw Algebra.Shape.Failure(converting: error)
             }
         }
     }

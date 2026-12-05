@@ -1,4 +1,6 @@
 #if Macro
+    import Algebra_Shape_Macro_Support
+    import Product_Syntax
     import SwiftSyntax
     import SwiftSyntaxMacros
 
@@ -13,7 +15,7 @@
             guard let declaration = declaration.as(ProtocolDeclSyntax.self) else {
                 throw MacroExpansionErrorMessage("@Product applies to a protocol declaration only.")
             }
-            let analysis = Product.Analysis(declaration)
+            let analysis = Algebra.Shape.Syntax.Requirements(declaration)
             guard analysis.diagnostics.isEmpty else {
                 throw MacroExpansionErrorMessage(
                     "@Product cannot represent every requirement: \(analysis.diagnostics.joined(separator: "; "))."

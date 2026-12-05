@@ -1,5 +1,7 @@
 #if Macro
+    import Algebra_Shape_Macro_Support
     import Operation_Syntax
+    import Product_Syntax
     import SwiftParser
     import SwiftSyntax
     import Testing
@@ -24,7 +26,7 @@
                 let protocolDeclaration = try #require(
                     source.statements.first?.item.as(ProtocolDeclSyntax.self)
                 )
-                let analysis = Product.Analysis(protocolDeclaration)
+                let analysis = Algebra.Shape.Syntax.Requirements(protocolDeclaration)
                 let declarations = Product.Derivation.peers(of: analysis)
                 let product = try #require(declarations.first?.as(StructDeclSyntax.self))
 
@@ -40,7 +42,7 @@
                 let protocolDeclaration = try #require(
                     source.statements.first?.item.as(ProtocolDeclSyntax.self)
                 )
-                let analysis = Product.Analysis(protocolDeclaration)
+                let analysis = Algebra.Shape.Syntax.Requirements(protocolDeclaration)
                 let declarations = Product.Derivation.peers(of: analysis)
                 let product = try #require(declarations.first?.as(StructDeclSyntax.self))
 
@@ -66,7 +68,7 @@
                 let protocolDeclaration = try #require(
                     source.statements.first?.item.as(ProtocolDeclSyntax.self)
                 )
-                let analysis = Product.Analysis(protocolDeclaration)
+                let analysis = Algebra.Shape.Syntax.Requirements(protocolDeclaration)
                 let function = try #require(analysis.functionCoordinates.first)
 
                 #expect(analysis.diagnostics.isEmpty)
@@ -74,22 +76,22 @@
                 #expect(analysis.associatedTypeCoordinates.map(\.name.text) == ["Input"])
                 #expect(analysis.propertyCoordinates.map(\.name.text) == ["result"])
                 #expect(function.name.text == "transform")
-                #expect(function.parameters.map(\.localName.text) == ["input", "output"])
+                #expect(function.parameters.map(\.name.text) == ["input", "output"])
                 #expect(
-                    function.parameters.map(\.closureType.trimmedDescription) == [
+                    function.parameters.map(\.declaration.type.trimmedDescription) == [
                         "borrowing Input",
                         "consuming Output",
                     ]
                 )
                 #expect(
-                    function.parameters.map(\.valueType.trimmedDescription) == [
+                    function.parameters.map(\.type.trimmedDescription) == [
                         "Input",
                         "Output",
                     ]
                 )
-                #expect(function.parameters.map(\.transfersOwnership) == [false, true])
+                #expect(function.parameters.map(\.transfers) == [false, true])
                 #expect(
-                    function.closureType.trimmedDescription
+                    function.closure.trimmedDescription
                         == "(borrowing Input, consuming Output) -> Result"
                 )
                 #expect(function.output.trimmedDescription == "Result")

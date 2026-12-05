@@ -1,6 +1,6 @@
 #if Macro
     import SwiftSyntax
-    import Type_Algebra_Syntax
+    import Algebra_Shape_Macro_Support
 
     extension Structural {
         struct Analysis {
@@ -36,7 +36,7 @@
                     modifiers = structure.modifiers
                     generics = structure.genericParameterClause
                     isEnum = false
-                    let properties = Type.Syntax.Properties(structure)
+                    let properties = Algebra.Shape.Syntax.Properties(structure)
                     guard properties.diagnostics.isEmpty else { return nil }
                     componentTypes = properties.fields.map(\.type)
                     fields = properties.fields.flatMap { Self.coordinates(name: $0.name, type: $0.type) }
@@ -47,7 +47,7 @@
                     generics = enumeration.genericParameterClause
                     isEnum = true
                     fields = []
-                    componentTypes = Type.Syntax.Recursion.elements(of: enumeration).flatMap { Type.Syntax.Recursion.parameters(of: $0).map(\.type) }
+                    componentTypes = Algebra.Shape.Syntax.Recursion.elements(of: enumeration).flatMap { Algebra.Shape.Syntax.Recursion.parameters(of: $0).map(\.type) }
                     cases = enumeration.memberBlock.members.flatMap { member in
                         member.decl.as(EnumCaseDeclSyntax.self)?.elements.map {
                             Case(name: $0.name.text, arity: $0.parameterClause?.parameters.count ?? 0, payloads: $0.parameterClause?.parameters.map(\.type) ?? [])

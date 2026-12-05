@@ -15,16 +15,22 @@ let package = Package(
     products: [
         .library(name: "Product", targets: ["Product"]),
         .library(name: "Product Macro", targets: ["Product Macro"]),
+        .library(name: "Product Syntax", targets: ["Product Syntax"]),
     ],
     traits: [
         .trait(
             name: "Macro",
-            description: "Product Macro: the macros @Product, @Memberwise, @Draft and @_Structural, which take swift-syntax, algebra and operation"
-        )
+            description: "Product Macro: the macros @Product, @Memberwise, @Draft and @_Structural, which take swift-syntax, algebra and operation",
+            enabledTraits: ["Syntax"]
+        ),
+        .trait(
+            name: "Syntax",
+            description: "Product Syntax: Algebra.Shape.Syntax.Requirements, a protocol's requirements read as a product shape, for macros"
+        ),
     ],
     dependencies: [
-        .package(url: "https://github.com/rule-codes/algebra", branch: "main"),
-        .package(url: "https://github.com/rule-codes/operation", branch: "main"),
+        .package(url: "https://github.com/rule-codes/algebra", branch: "main", traits: [.defaults, "Syntax"]),
+        .package(url: "https://github.com/rule-codes/operation", branch: "main", traits: [.defaults, "Syntax"]),
         .package(url: "https://github.com/swiftlang/swift-syntax.git", "604.0.0"..<"605.0.0"),
     ],
     targets: [
@@ -47,10 +53,19 @@ let package = Package(
                 .target(name: "Product Macro Plugin")
             ]
         ),
+        .target(
+            name: "Product Syntax",
+            dependencies: [
+                .product(name: "Algebra Shape Macro Support", package: "algebra"),
+                .product(name: "Operation Syntax", package: "operation"),
+                .product(name: "SwiftSyntax", package: "swift-syntax"),
+            ]
+        ),
         .macro(
             name: "Product Macro Plugin",
             dependencies: [
-                .product(name: "Type Algebra Syntax", package: "algebra"),
+                .target(name: "Product Syntax"),
+                .product(name: "Algebra Shape Macro Support", package: "algebra"),
                 .product(name: "Operation Syntax", package: "operation"),
                 .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
@@ -64,6 +79,7 @@ let package = Package(
                 .product(name: "Operation Syntax", package: "operation"),
                 .target(name: "Product Macro"),
                 .target(name: "Product Macro Plugin"),
+                .target(name: "Product Syntax"),
                 .product(name: "SwiftParser", package: "swift-syntax"),
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
                 .product(name: "SwiftSyntaxMacroExpansion", package: "swift-syntax"),

@@ -1,49 +1,50 @@
-#if Macro
-    import Operation_Syntax
-    import SwiftSyntax
-    import Type_Algebra_Syntax
+#if Syntax
+    public import Algebra_Shape_Macro_Support
+    public import Operation_Syntax
+    public import SwiftSyntax
 
-    extension Product {
-        struct Analysis {
-            enum Coordinate {
+    extension Algebra.Shape.Syntax {
+        /// A protocol declaration read as a product shape: one coordinate for each requirement.
+        public struct Requirements {
+            public enum Coordinate {
                 case function(Operation.Signature)
                 case associatedType(Associated)
                 case property(Property)
             }
 
-            struct Associated {
-                let declaration: AssociatedTypeDeclSyntax
-                let name: TokenSyntax
-                let constraint: TypeSyntax?
+            public struct Associated {
+                public let declaration: AssociatedTypeDeclSyntax
+                public let name: TokenSyntax
+                public let constraint: TypeSyntax?
             }
 
-            struct Property {
-                let declaration: VariableDeclSyntax
-                let name: TokenSyntax
-                let type: TypeSyntax
+            public struct Property {
+                public let declaration: VariableDeclSyntax
+                public let name: TokenSyntax
+                public let type: TypeSyntax
             }
 
-            var algebra: Type.Record {
-                get throws(Type.Failure) {
+            public var algebra: Algebra.Shape.Record {
+                get throws(Algebra.Shape.Failure) {
                     do {
-                        return try Type.Record(
+                        return try Algebra.Shape.Record(
                             functionCoordinates.map { .init($0.storage, $0.algebra.implementation) }
-                                + propertyCoordinates.map { .init($0.name.text, Type.Syntax.Expression($0.type, parameters: []).algebra) }
+                                + propertyCoordinates.map { .init($0.name.text, Algebra.Shape.Syntax.Expression($0.type, parameters: []).algebra) }
                         )
                     } catch {
-                        throw Type.Failure(converting: error)
+                        throw Algebra.Shape.Failure(converting: error)
                     }
                 }
             }
 
-            static func storageName(_ name: String) -> String { "`_" + name.filter { $0 != "`" } + "`" }
+            public static func storageName(_ name: String) -> String { "`_" + name.filter { $0 != "`" } + "`" }
 
-            func storage(privateFunctions: Bool = false, unlabelled: Set<String> = []) throws(Type.Failure) -> Type.Syntax.Record {
+            public func storage(privateFunctions: Bool = false, unlabelled: Set<String> = []) throws(Algebra.Shape.Failure) -> Algebra.Shape.Syntax.Record {
                 let algebra = try self.algebra
                 do {
-                    return try Type.Syntax.Record(algebra) { coordinate throws(Type.Failure) in
+                    return try Algebra.Shape.Syntax.Record(algebra) { coordinate throws(Algebra.Shape.Failure) in
                         if let function = functionCoordinates.first(where: { $0.storage == coordinate.name }) {
-                            let type = (Type.Syntax.Conformance.contains("Sendable", in: declaration) ? "@Sendable " : "") + function.closureType.trimmedDescription
+                            let type = (Algebra.Shape.Syntax.Conformance.contains("Sendable", in: declaration) ? "@Sendable " : "") + function.closure.trimmedDescription
                             return .init(
                                 privateFunctions ? Self.storageName(coordinate.name) : coordinate.name,
                                 type: type,
@@ -55,42 +56,42 @@
                             )
                         }
                         guard let property = propertyCoordinates.first(where: { $0.name.text == coordinate.name }) else {
-                            throw Type.Failure("missing Swift representation for product coordinate")
+                            throw Algebra.Shape.Failure("missing Swift representation for product coordinate")
                         }
                         return .init(coordinate.name, type: property.type.trimmedDescription, mutable: true)
                     }
                 } catch {
-                    throw Type.Failure(converting: error)
+                    throw Algebra.Shape.Failure(converting: error)
                 }
             }
 
-            let declaration: ProtocolDeclSyntax
-            let access: DeclModifierSyntax?
-            let coordinates: [Coordinate]
-            let diagnostics: [String]
+            public let declaration: ProtocolDeclSyntax
+            public let access: DeclModifierSyntax?
+            public let coordinates: [Coordinate]
+            public let diagnostics: [String]
 
-            var functionCoordinates: [Operation.Signature] {
+            public var functionCoordinates: [Operation.Signature] {
                 coordinates.compactMap { coordinate in
                     guard case .function(let function) = coordinate else { return nil }
                     return function
                 }
             }
 
-            var associatedTypeCoordinates: [Associated] {
+            public var associatedTypeCoordinates: [Associated] {
                 coordinates.compactMap { coordinate in
                     guard case .associatedType(let associatedType) = coordinate else { return nil }
                     return associatedType
                 }
             }
 
-            var propertyCoordinates: [Property] {
+            public var propertyCoordinates: [Property] {
                 coordinates.compactMap { coordinate in
                     guard case .property(let property) = coordinate else { return nil }
                     return property
                 }
             }
 
-            init(_ declaration: ProtocolDeclSyntax) {
+            public init(_ declaration: ProtocolDeclSyntax) {
                 self.declaration = declaration
                 access = Self.access(of: declaration)
                 var coordinates: [Coordinate] = []
@@ -102,7 +103,7 @@
                         let coordinate = Operation.Signature(function)
                         Self.validate(
                             function,
-                            fullName: coordinate.fullName,
+                            fullName: coordinate.selector,
                             parameters: coordinate.parameters,
                             isRethrowing: coordinate.isRethrowing,
                             names: &names,
@@ -245,7 +246,7 @@
                 _ variable: VariableDeclSyntax,
                 names: inout Set<String>,
                 reasons: inout [String]
-            ) -> Analysis.Property? {
+            ) -> Requirements.Property? {
                 guard
                     variable.bindingSpecifier.tokenKind == .keyword(.var),
                     variable.bindings.count == 1,
@@ -263,13 +264,13 @@
                 if !names.insert(name.text).inserted {
                     reasons.append("`\(name.text)` duplicates another product coordinate")
                 }
-                return Analysis.Property(declaration: variable, name: name, type: type)
+                return Requirements.Property(declaration: variable, name: name, type: type)
             }
 
             private static func associatedType(
                 _ declaration: AssociatedTypeDeclSyntax
-            ) -> Analysis.Associated {
-                Analysis.Associated(
+            ) -> Requirements.Associated {
+                Requirements.Associated(
                     declaration: declaration,
                     name: declaration.name,
                     constraint: declaration.inheritanceClause?.inheritedTypes.first?.type
@@ -287,6 +288,14 @@
                     return false
                 }
             }
+        }
+    }
+
+    extension Algebra.Shape.Failure {
+        /// `error` as the failure it is: the shape algebra throws only `Algebra.Shape.Failure`, but its
+        /// initializers and its `rethrows` functions declare no error type.
+        package init(converting error: any Swift.Error) {
+            self = error as? Algebra.Shape.Failure ?? Algebra.Shape.Failure(String(describing: error))
         }
     }
 #endif

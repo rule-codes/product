@@ -1,12 +1,13 @@
 #if Macro
     import Operation_Syntax
+    import Product_Syntax
     import SwiftSyntax
     import SwiftSyntaxBuilder
-    import Type_Algebra_Syntax
+    import Algebra_Shape_Macro_Support
 
     extension Product {
         enum Derivation {
-            static func peers(of analysis: Analysis) -> [DeclSyntax] {
+            static func peers(of analysis: Algebra.Shape.Syntax.Requirements) -> [DeclSyntax] {
                 do throws(Type.Failure) {
                     return try derive(analysis)
                 } catch {
@@ -14,7 +15,7 @@
                 }
             }
 
-            private static func derive(_ analysis: Analysis) throws(Type.Failure) -> [DeclSyntax] {
+            private static func derive(_ analysis: Algebra.Shape.Syntax.Requirements) throws(Algebra.Shape.Failure) -> [DeclSyntax] {
                 let protocolDeclaration = analysis.declaration
                 let access = analysis.access.map { "\($0.name.text) " } ?? ""
                 let semantic = protocolDeclaration.name.trimmedDescription
@@ -33,9 +34,9 @@
                 let forwarding = functions.map { function in
                     let invocation = function.invocation.trimmedDescription.replacing(
                         "self._\(function.storage)",
-                        with: "self.\(Analysis.storageName(function.storage))"
+                        with: "self.\(Algebra.Shape.Syntax.Requirements.storageName(function.storage))"
                     )
-                    let statement = function.returnsVoid ? invocation : "return \(invocation)"
+                    let statement = function.isVoid ? invocation : "return \(invocation)"
                     return """
                         \(access)func \(function.name.trimmedDescription)\(function.declaration.signature.trimmedDescription) {
                             \(statement)
@@ -47,7 +48,7 @@
                 do {
                     initializer = try record.initializer(access: access)
                 } catch {
-                    throw Type.Failure(converting: error)
+                    throw Algebra.Shape.Failure(converting: error)
                 }
                 let members = (record.declarations(access: access) + [initializer] + forwarding)
                     .joined(separator: "\n\n")
