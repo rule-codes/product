@@ -1,4 +1,5 @@
 #if os(macOS)
+    import Diagnostic_Test_Support
     import Foundation
     import Testing
 
@@ -9,24 +10,10 @@
         private struct `Variadic parameter capabilities remain constrained by the compiler` {
             @Test
             func `variadic parameters cannot suppress element capabilities`() throws {
-                let diagnostic = try typecheckFailure(
-                    named: "Suppressed Variadic Elements.swift"
-                )
-
-                #expect(diagnostic.contains("cannot suppress '~Copyable'"))
-                #expect(diagnostic.contains("cannot suppress '~Escapable'"))
-                #expect(diagnostic.contains("each Element"))
-            }
-
-            private func typecheckFailure(named name: String) throws -> String {
-                let fixture = Bundle.module.resourceURL!
+                let fixture = try #require(Bundle.module.resourceURL)
                     .appendingPathComponent("Fixtures")
-                    .appendingPathComponent(name)
-                let process = Process()
-                let standardError = Pipe()
-                process.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
-                process.arguments = [
-                    "swiftc",
+                    .appendingPathComponent("Suppressed Variadic Elements.swift")
+                let run = try Compiler.run([
                     "-enable-upcoming-feature", "MemberImportVisibility",
                     "-warnings-as-errors",
                     "-typecheck",
@@ -35,17 +22,12 @@
                     "-enable-experimental-feature", "MoveOnlyTuples",
                     "-module-name", "Proof",
                     fixture.path,
-                ]
-                process.standardError = standardError
-                try process.run()
-                process.waitUntilExit()
-                let diagnostic = String(
-                    decoding: standardError.fileHandleForReading.readDataToEndOfFile(),
-                    as: UTF8.self
-                )
+                ])
 
-                #expect(process.terminationStatus != 0, "Fixture unexpectedly typechecked")
-                return diagnostic
+                #expect(run.rejected, "Fixture unexpectedly typechecked")
+                #expect(run.output.contains("cannot suppress '~Copyable'"))
+                #expect(run.output.contains("cannot suppress '~Escapable'"))
+                #expect(run.output.contains("each Element"))
             }
         }
     }
