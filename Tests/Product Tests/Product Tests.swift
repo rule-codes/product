@@ -294,7 +294,7 @@ extension `Product Tests`.`Products preserve component arity through operations 
 
         do throws(Boom) {
 
-            _ = try pair.fold { (_, _) throws(Boom) -> Int in throw Boom() }
+            _ = try pair.fold { _, _ throws(Boom) -> Int in throw Boom() }
             Issue.record("expected throw")
         } catch {
             #expect(error == Boom())

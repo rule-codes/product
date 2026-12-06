@@ -5,11 +5,6 @@
     private struct Pair<First, Second> {
         let first: First
         let second: Second
-
-        init(first: First, second: Second) {
-            self.first = first
-            self.second = second
-        }
     }
 
     private struct Unit {}

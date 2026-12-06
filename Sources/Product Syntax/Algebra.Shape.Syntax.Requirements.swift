@@ -158,8 +158,10 @@
                     switch modifier.name.tokenKind {
                     case .keyword(.public), .keyword(.package), .keyword(.fileprivate):
                         return modifier
+
                     case .keyword(.private):
                         return DeclModifierSyntax(name: .keyword(.fileprivate))
+
                     default:
                         continue
                     }
@@ -284,6 +286,7 @@
                     guard list.count == 1, let accessor = list.first else { return false }
                     return accessor.accessorSpecifier.tokenKind == .keyword(.get)
                         && accessor.body == nil
+
                 case .getter:
                     return false
                 }
