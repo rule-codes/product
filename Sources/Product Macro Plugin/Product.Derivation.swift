@@ -8,7 +8,7 @@
     extension Product {
         enum Derivation {
             static func peers(of analysis: Algebra.Shape.Syntax.Requirements) -> [DeclSyntax] {
-                do throws(Type.Failure) {
+                do throws(Algebra.Shape.Failure) {
                     return try derive(analysis)
                 } catch {
                     return [DeclSyntax(stringLiteral: "#error(\(String(reflecting: String(describing: error))))")]
