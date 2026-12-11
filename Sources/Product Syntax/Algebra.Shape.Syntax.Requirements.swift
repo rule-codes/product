@@ -4,20 +4,24 @@
     public import SwiftSyntax
 
     extension Algebra.Shape.Syntax {
-        @frozen public struct Requirements {
-            @frozen public enum Coordinate {
+        // UNFROZEN: a protocol reading that gains fields as the product macro grows.
+        public struct Requirements {
+            // UNFROZEN: kinds of protocol requirement; subscripts and initializers may join.
+            public enum Coordinate {
                 case function(Operation.Signature)
                 case associatedType(Associated)
                 case property(Property)
             }
 
-            @frozen public struct Associated {
+            // UNFROZEN: a record of syntax fields still being designed.
+            public struct Associated {
                 public let declaration: AssociatedTypeDeclSyntax
                 public let name: TokenSyntax
                 public let constraint: TypeSyntax?
             }
 
-            @frozen public struct Property {
+            // UNFROZEN: a record of syntax fields still being designed.
+            public struct Property {
                 public let declaration: VariableDeclSyntax
                 public let name: TokenSyntax
                 public let type: TypeSyntax
