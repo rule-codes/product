@@ -4,7 +4,6 @@
     public import SwiftSyntax
 
     extension Algebra.Shape.Syntax {
-        /// A protocol declaration read as a product shape: one coordinate for each requirement.
         public struct Requirements {
             public enum Coordinate {
                 case function(Operation.Signature)
@@ -295,8 +294,6 @@
     }
 
     extension Algebra.Shape.Failure {
-        /// `error` as the failure it is: the shape algebra throws only `Algebra.Shape.Failure`, but its
-        /// initializers and its `rethrows` functions declare no error type.
         package init(converting error: any Swift.Error) {
             self = error as? Algebra.Shape.Failure ?? Algebra.Shape.Failure(String(describing: error))
         }
