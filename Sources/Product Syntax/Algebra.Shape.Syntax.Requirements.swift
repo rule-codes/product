@@ -4,20 +4,20 @@
     public import SwiftSyntax
 
     extension Algebra.Shape.Syntax {
-        public struct Requirements {
-            public enum Coordinate {
+        @frozen public struct Requirements {
+            @frozen public enum Coordinate {
                 case function(Operation.Signature)
                 case associatedType(Associated)
                 case property(Property)
             }
 
-            public struct Associated {
+            @frozen public struct Associated {
                 public let declaration: AssociatedTypeDeclSyntax
                 public let name: TokenSyntax
                 public let constraint: TypeSyntax?
             }
 
-            public struct Property {
+            @frozen public struct Property {
                 public let declaration: VariableDeclSyntax
                 public let name: TokenSyntax
                 public let type: TypeSyntax
