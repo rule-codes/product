@@ -30,44 +30,48 @@
         }
 
         @Test
-        func `Requirements.associatedTypeCoordinates by hand`() {
-            Self.record("Algebra.Shape.Syntax.Requirements.associatedTypeCoordinates", expected: 1) {
-                Benchmark.consume(Self.requirements.associatedTypeCoordinates)
+        func `Requirements.associatedTypes by hand`() {
+            Self.record("Algebra.Shape.Syntax.Requirements.associatedTypes", expected: 1) {
+                Benchmark.consume(Self.requirements.associatedTypes)
             }
         }
 
         @Test
-        func `Requirements.functionCoordinates by hand`() {
-            Self.record("Algebra.Shape.Syntax.Requirements.functionCoordinates", expected: 1) {
-                Benchmark.consume(Self.requirements.functionCoordinates)
+        func `Requirements.functions by hand`() {
+            Self.record("Algebra.Shape.Syntax.Requirements.functions", expected: 1) {
+                Benchmark.consume(Self.requirements.functions)
             }
         }
 
         @Test
-        func `Requirements.propertyCoordinates by hand`() {
-            Self.record("Algebra.Shape.Syntax.Requirements.propertyCoordinates", expected: 1) {
-                Benchmark.consume(Self.requirements.propertyCoordinates)
+        func `Requirements.properties by hand`() {
+            Self.record("Algebra.Shape.Syntax.Requirements.properties", expected: 1) {
+                Benchmark.consume(Self.requirements.properties)
             }
         }
 
         @Test
         func `Requirements.algebra by hand`() {
             Self.record("Algebra.Shape.Syntax.Requirements.algebra", expected: 120) {
-                Benchmark.consume(try? Self.requirements.algebra)
+                do throws(Algebra.Shape.Failure) {
+                    Benchmark.consume(try Self.requirements.algebra)
+                } catch {}
             }
         }
 
         @Test
-        func `Requirements.storage(privateFunctions:unlabelled:) by hand`() {
-            Self.record("Algebra.Shape.Syntax.Requirements.storage(privateFunctions:unlabelled:)", expected: 202) {
-                Benchmark.consume(try? Self.requirements.storage(privateFunctions: true, unlabelled: []))
+        func `Requirements.storage(functions:unlabelled:) by hand`() {
+            Self.record("Algebra.Shape.Syntax.Requirements.storage(functions:unlabelled:)", expected: 202) {
+                do throws(Algebra.Shape.Failure) {
+                    Benchmark.consume(try Self.requirements.storage(functions: .hidden, unlabelled: []))
+                } catch {}
             }
         }
 
         @Test
-        func `Requirements.storageName(_:) by hand`() {
-            Self.record("Algebra.Shape.Syntax.Requirements.storageName(_:)", expected: 0) {
-                Benchmark.consume(Algebra.Shape.Syntax.Requirements.storageName(Self.name))
+        func `Requirements.storage(name:) by hand`() {
+            Self.record("Algebra.Shape.Syntax.Requirements.storage(name:)", expected: 0) {
+                Benchmark.consume(Algebra.Shape.Syntax.Requirements.storage(name: Self.name))
             }
         }
     }

@@ -69,12 +69,12 @@
                     source.statements.first?.item.as(ProtocolDeclSyntax.self)
                 )
                 let analysis = Algebra.Shape.Syntax.Requirements(protocolDeclaration)
-                let function = try #require(analysis.functionCoordinates.first)
+                let function = try #require(analysis.functions.first)
 
                 #expect(analysis.diagnostics.isEmpty)
                 #expect(analysis.coordinates.count == 3)
-                #expect(analysis.associatedTypeCoordinates.map(\.name.text) == ["Input"])
-                #expect(analysis.propertyCoordinates.map(\.name.text) == ["result"])
+                #expect(analysis.associatedTypes.map(\.name.text) == ["Input"])
+                #expect(analysis.properties.map(\.name.text) == ["result"])
                 #expect(function.name.text == "transform")
                 #expect(function.parameters.map(\.name.text) == ["input", "output"])
                 #expect(

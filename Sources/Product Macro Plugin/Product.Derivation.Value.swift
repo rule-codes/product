@@ -4,13 +4,11 @@
     import SwiftSyntaxBuilder
     import Algebra_Shape_Macro_Support
 
-    extension Product {
-        enum Value {
-            enum Derivation {}
-        }
+    extension Product.Derivation {
+        enum Value {}
     }
 
-    extension Product.Value.Derivation {
+    extension Product.Derivation.Value {
         private static func fields(of declaration: some DeclGroupSyntax) throws(Algebra.Shape.Failure) -> (StructDeclSyntax, [Algebra.Shape.Syntax.Properties.Field]) {
             guard let structure = declaration.as(StructDeclSyntax.self) else {
                 throw Algebra.Shape.Failure("Value-product derivations require a struct.")

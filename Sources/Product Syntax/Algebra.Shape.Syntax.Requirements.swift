@@ -6,93 +6,10 @@
     extension Algebra.Shape.Syntax {
         // UNFROZEN: a protocol reading that gains fields as the product macro grows.
         public struct Requirements {
-            // UNFROZEN: kinds of protocol requirement; subscripts and initializers may join.
-            public enum Coordinate {
-                case function(Operation.Signature)
-                case associatedType(Associated)
-                case property(Property)
-            }
-
-            // UNFROZEN: a record of syntax fields still being designed.
-            public struct Associated {
-                public let declaration: AssociatedTypeDeclSyntax
-                public let name: TokenSyntax
-                public let constraint: TypeSyntax?
-            }
-
-            // UNFROZEN: a record of syntax fields still being designed.
-            public struct Property {
-                public let declaration: VariableDeclSyntax
-                public let name: TokenSyntax
-                public let type: TypeSyntax
-            }
-
-            public var algebra: Algebra.Shape.Record {
-                get throws(Algebra.Shape.Failure) {
-                    do {
-                        return try Algebra.Shape.Record(
-                            functionCoordinates.map { .init($0.storage, $0.algebra.implementation) }
-                                + propertyCoordinates.map { .init($0.name.text, Algebra.Shape.Syntax.Expression($0.type, parameters: []).algebra) }
-                        )
-                    } catch {
-                        throw Algebra.Shape.Failure(converting: error)
-                    }
-                }
-            }
-
-            public static func storageName(_ name: String) -> String { "`_" + name.filter { $0 != "`" } + "`" }
-
-            public func storage(privateFunctions: Bool = false, unlabelled: Set<String> = []) throws(Algebra.Shape.Failure) -> Algebra.Shape.Syntax.Record {
-                let algebra = try self.algebra
-                do {
-                    return try Algebra.Shape.Syntax.Record(algebra) { coordinate throws(Algebra.Shape.Failure) in
-                        if let function = functionCoordinates.first(where: { $0.storage == coordinate.name }) {
-                            let type = (Algebra.Shape.Syntax.Conformance.contains("Sendable", in: declaration) ? "@Sendable " : "") + function.closure.trimmedDescription
-                            return .init(
-                                privateFunctions ? Self.storageName(coordinate.name) : coordinate.name,
-                                type: type,
-                                label: unlabelled.contains(coordinate.name) ? "_" : coordinate.name,
-                                binding: coordinate.name,
-                                argument: "@escaping " + type,
-                                mutable: false,
-                                access: privateFunctions ? "private " : nil
-                            )
-                        }
-                        guard let property = propertyCoordinates.first(where: { $0.name.text == coordinate.name }) else {
-                            throw Algebra.Shape.Failure("missing Swift representation for product coordinate")
-                        }
-                        return .init(coordinate.name, type: property.type.trimmedDescription, mutable: true)
-                    }
-                } catch {
-                    throw Algebra.Shape.Failure(converting: error)
-                }
-            }
-
             public let declaration: ProtocolDeclSyntax
             public let access: DeclModifierSyntax?
             public let coordinates: [Coordinate]
             public let diagnostics: [String]
-
-            public var functionCoordinates: [Operation.Signature] {
-                coordinates.compactMap { coordinate in
-                    guard case .function(let function) = coordinate else { return nil }
-                    return function
-                }
-            }
-
-            public var associatedTypeCoordinates: [Associated] {
-                coordinates.compactMap { coordinate in
-                    guard case .associatedType(let associatedType) = coordinate else { return nil }
-                    return associatedType
-                }
-            }
-
-            public var propertyCoordinates: [Property] {
-                coordinates.compactMap { coordinate in
-                    guard case .property(let property) = coordinate else { return nil }
-                    return property
-                }
-            }
 
             public init(_ declaration: ProtocolDeclSyntax) {
                 self.declaration = declaration
@@ -154,145 +71,214 @@
                 self.diagnostics = diagnostics
             }
 
-            private static func access(
-                of declaration: ProtocolDeclSyntax
-            ) -> DeclModifierSyntax? {
-                for modifier in declaration.modifiers {
-                    switch modifier.name.tokenKind {
-                    case .keyword(.public), .keyword(.package), .keyword(.fileprivate):
-                        return modifier
+        }
+    }
 
-                    case .keyword(.private):
-                        return DeclModifierSyntax(name: .keyword(.fileprivate))
-
-                    default:
-                        continue
-                    }
+    extension Algebra.Shape.Syntax.Requirements {
+        public var algebra: Algebra.Shape.Record {
+            get throws(Algebra.Shape.Failure) {
+                do {
+                    return try Algebra.Shape.Record(
+                        functions.map { .init($0.storage, $0.algebra.implementation) }
+                            + properties.map { .init($0.name.text, Algebra.Shape.Syntax.Expression($0.type, parameters: []).algebra) }
+                    )
+                } catch {
+                    throw Algebra.Shape.Failure(converting: error)
                 }
+            }
+        }
+
+        public static func storage(name: String) -> String { "`_" + name.filter { $0 != "`" } + "`" }
+
+        public func storage(functions visibility: Visibility = .exposed, unlabelled: Set<String> = []) throws(Algebra.Shape.Failure) -> Algebra.Shape.Syntax.Record {
+            let algebra = try self.algebra
+            do {
+                return try Algebra.Shape.Syntax.Record(algebra) { coordinate throws(Algebra.Shape.Failure) in
+                    if let function = functions.first(where: { $0.storage == coordinate.name }) {
+                        let type = (Algebra.Shape.Syntax.Conformance.contains("Sendable", in: declaration) ? "@Sendable " : "") + function.closure.trimmedDescription
+                        return .init(
+                            visibility == .hidden ? Self.storage(name: coordinate.name) : coordinate.name,
+                            type: type,
+                            label: unlabelled.contains(coordinate.name) ? "_" : coordinate.name,
+                            binding: coordinate.name,
+                            argument: "@escaping " + type,
+                            mutable: false,
+                            access: visibility == .hidden ? "private " : nil
+                        )
+                    }
+                    guard let property = properties.first(where: { $0.name.text == coordinate.name }) else {
+                        throw Algebra.Shape.Failure("missing Swift representation for product coordinate")
+                    }
+                    return .init(coordinate.name, type: property.type.trimmedDescription, mutable: true)
+                }
+            } catch {
+                throw Algebra.Shape.Failure(converting: error)
+            }
+        }
+    }
+
+    extension Algebra.Shape.Syntax.Requirements {
+        public var functions: [Operation.Signature] {
+            coordinates.compactMap { coordinate in
+                guard case .function(let function) = coordinate else { return nil }
+                return function
+            }
+        }
+
+        public var associatedTypes: [Associated] {
+            coordinates.compactMap { coordinate in
+                guard case .associatedType(let associatedType) = coordinate else { return nil }
+                return associatedType
+            }
+        }
+
+        public var properties: [Property] {
+            coordinates.compactMap { coordinate in
+                guard case .property(let property) = coordinate else { return nil }
+                return property
+            }
+        }
+    }
+
+    extension Algebra.Shape.Syntax.Requirements {
+        private static func access(
+            of declaration: ProtocolDeclSyntax
+        ) -> DeclModifierSyntax? {
+            for modifier in declaration.modifiers {
+                switch modifier.name.tokenKind {
+                case .keyword(.public), .keyword(.package), .keyword(.fileprivate):
+                    return modifier
+
+                case .keyword(.private):
+                    return DeclModifierSyntax(name: .keyword(.fileprivate))
+
+                default:
+                    continue
+                }
+            }
+            return nil
+        }
+
+        private static func validate(
+            _ associated: AssociatedTypeDeclSyntax,
+            names: inout Set<String>,
+            reasons: inout [String]
+        ) {
+            let name = associated.name.text
+            if !names.insert(name).inserted {
+                reasons.append("`\(name)` duplicates another product coordinate")
+            }
+            if !associated.attributes.isEmpty || !associated.modifiers.isEmpty {
+                reasons.append("`\(name)` has attributes or modifiers that are not plain product structure")
+            }
+            if associated.initializer != nil || associated.genericWhereClause != nil {
+                reasons.append("`\(name)` has a default or where clause that the product family cannot preserve")
+            }
+            if (associated.inheritanceClause?.inheritedTypes.count ?? 0) > 1 {
+                reasons.append("`\(name)` has multiple constraints that the product family cannot preserve")
+            }
+        }
+
+        private static func validate(
+            _ function: FunctionDeclSyntax,
+            fullName: String,
+            parameters: [Operation.Signature.Parameter],
+            isRethrowing: Bool,
+            names: inout Set<String>,
+            reasons: inout [String]
+        ) {
+            let name = function.name.trimmedDescription
+            guard case .identifier = function.name.tokenKind else {
+                reasons.append("`\(name)` is an operator requirement")
+                return
+            }
+            if !names.insert(fullName).inserted {
+                reasons.append("`\(fullName)` duplicates another product coordinate")
+            }
+            if !function.attributes.isEmpty {
+                reasons.append("`\(name)` has attributes whose effects cannot be represented by the product field")
+            }
+            if !function.modifiers.isEmpty {
+                reasons.append("`\(name)` has receiver or type modifiers whose effects cannot be represented by the product field")
+            }
+            if function.genericParameterClause != nil || function.genericWhereClause != nil {
+                reasons.append("`\(name)` is generic; stored operation fields cannot be generic")
+            }
+            if isRethrowing {
+                reasons.append("`\(name)` is rethrowing; stored function values cannot express rethrows")
+            }
+            if function.tokens(viewMode: .sourceAccurate).contains(where: {
+                $0.tokenKind == .keyword(.Self)
+            }) {
+                reasons.append("`\(name)` refers to Self, which would change meaning on the generated product")
+            }
+
+            for parameter in parameters {
+                let declaration = parameter.declaration
+                let local = declaration.secondName ?? declaration.firstName
+                if local.tokenKind == .wildcard {
+                    reasons.append("`\(name)` has an unnamed parameter that cannot be forwarded")
+                }
+                if !declaration.attributes.isEmpty || !declaration.modifiers.isEmpty {
+                    reasons.append("`\(name)` has a parameter convention whose effects cannot yet be represented")
+                }
+                if case .unsupported = parameter.convention {
+                    reasons.append("`\(name)` has an unsupported parameter type specifier")
+                }
+                if declaration.ellipsis != nil {
+                    reasons.append("`\(name)` has a variadic parameter; stored function values cannot be variadic")
+                }
+                if declaration.defaultValue != nil {
+                    reasons.append("`\(name)` has a default argument that would be lost by the product field")
+                }
+            }
+        }
+
+        private static func property(
+            _ variable: VariableDeclSyntax,
+            names: inout Set<String>,
+            reasons: inout [String]
+        ) -> Property? {
+            guard
+                variable.bindingSpecifier.tokenKind == .keyword(.var),
+                variable.bindings.count == 1,
+                let binding = variable.bindings.first,
+                let name = binding.pattern.as(IdentifierPatternSyntax.self)?.identifier,
+                let type = binding.typeAnnotation?.type,
+                isGetterOnly(binding)
+            else {
+                reasons.append("`\(variable.trimmedDescription)` is not a getter-only property requirement")
                 return nil
             }
-
-            private static func validate(
-                _ associated: AssociatedTypeDeclSyntax,
-                names: inout Set<String>,
-                reasons: inout [String]
-            ) {
-                let name = associated.name.text
-                if !names.insert(name).inserted {
-                    reasons.append("`\(name)` duplicates another product coordinate")
-                }
-                if !associated.attributes.isEmpty || !associated.modifiers.isEmpty {
-                    reasons.append("`\(name)` has attributes or modifiers that are not plain product structure")
-                }
-                if associated.initializer != nil || associated.genericWhereClause != nil {
-                    reasons.append("`\(name)` has a default or where clause that the product family cannot preserve")
-                }
-                if (associated.inheritanceClause?.inheritedTypes.count ?? 0) > 1 {
-                    reasons.append("`\(name)` has multiple constraints that the product family cannot preserve")
-                }
+            if !variable.attributes.isEmpty || !variable.modifiers.isEmpty {
+                reasons.append("`\(name.text)` has attributes or modifiers that are not plain product structure")
             }
-
-            private static func validate(
-                _ function: FunctionDeclSyntax,
-                fullName: String,
-                parameters: [Operation.Signature.Parameter],
-                isRethrowing: Bool,
-                names: inout Set<String>,
-                reasons: inout [String]
-            ) {
-                let name = function.name.trimmedDescription
-                guard case .identifier = function.name.tokenKind else {
-                    reasons.append("`\(name)` is an operator requirement")
-                    return
-                }
-                if !names.insert(fullName).inserted {
-                    reasons.append("`\(fullName)` duplicates another product coordinate")
-                }
-                if !function.attributes.isEmpty {
-                    reasons.append("`\(name)` has attributes whose effects cannot be represented by the product field")
-                }
-                if !function.modifiers.isEmpty {
-                    reasons.append("`\(name)` has receiver or type modifiers whose effects cannot be represented by the product field")
-                }
-                if function.genericParameterClause != nil || function.genericWhereClause != nil {
-                    reasons.append("`\(name)` is generic; stored operation fields cannot be generic")
-                }
-                if isRethrowing {
-                    reasons.append("`\(name)` is rethrowing; stored function values cannot express rethrows")
-                }
-                if function.tokens(viewMode: .sourceAccurate).contains(where: {
-                    $0.tokenKind == .keyword(.Self)
-                }) {
-                    reasons.append("`\(name)` refers to Self, which would change meaning on the generated product")
-                }
-
-                for parameter in parameters {
-                    let declaration = parameter.declaration
-                    let local = declaration.secondName ?? declaration.firstName
-                    if local.tokenKind == .wildcard {
-                        reasons.append("`\(name)` has an unnamed parameter that cannot be forwarded")
-                    }
-                    if !declaration.attributes.isEmpty || !declaration.modifiers.isEmpty {
-                        reasons.append("`\(name)` has a parameter convention whose effects cannot yet be represented")
-                    }
-                    if case .unsupported = parameter.convention {
-                        reasons.append("`\(name)` has an unsupported parameter type specifier")
-                    }
-                    if declaration.ellipsis != nil {
-                        reasons.append("`\(name)` has a variadic parameter; stored function values cannot be variadic")
-                    }
-                    if declaration.defaultValue != nil {
-                        reasons.append("`\(name)` has a default argument that would be lost by the product field")
-                    }
-                }
+            if !names.insert(name.text).inserted {
+                reasons.append("`\(name.text)` duplicates another product coordinate")
             }
+            return Property(declaration: variable, name: name, type: type)
+        }
 
-            private static func property(
-                _ variable: VariableDeclSyntax,
-                names: inout Set<String>,
-                reasons: inout [String]
-            ) -> Requirements.Property? {
-                guard
-                    variable.bindingSpecifier.tokenKind == .keyword(.var),
-                    variable.bindings.count == 1,
-                    let binding = variable.bindings.first,
-                    let name = binding.pattern.as(IdentifierPatternSyntax.self)?.identifier,
-                    let type = binding.typeAnnotation?.type,
-                    isGetterOnly(binding)
-                else {
-                    reasons.append("`\(variable.trimmedDescription)` is not a getter-only property requirement")
-                    return nil
-                }
-                if !variable.attributes.isEmpty || !variable.modifiers.isEmpty {
-                    reasons.append("`\(name.text)` has attributes or modifiers that are not plain product structure")
-                }
-                if !names.insert(name.text).inserted {
-                    reasons.append("`\(name.text)` duplicates another product coordinate")
-                }
-                return Requirements.Property(declaration: variable, name: name, type: type)
-            }
+        private static func associatedType(
+            _ declaration: AssociatedTypeDeclSyntax
+        ) -> Associated {
+            Associated(
+                declaration: declaration,
+                name: declaration.name,
+                constraint: declaration.inheritanceClause?.inheritedTypes.first?.type
+            )
+        }
 
-            private static func associatedType(
-                _ declaration: AssociatedTypeDeclSyntax
-            ) -> Requirements.Associated {
-                Requirements.Associated(
-                    declaration: declaration,
-                    name: declaration.name,
-                    constraint: declaration.inheritanceClause?.inheritedTypes.first?.type
-                )
-            }
+        private static func isGetterOnly(_ binding: PatternBindingSyntax) -> Bool {
+            guard let accessors = binding.accessorBlock?.accessors else { return false }
+            switch accessors {
+            case .accessors(let list):
+                guard list.count == 1, let accessor = list.first else { return false }
+                return accessor.accessorSpecifier.tokenKind == .keyword(.get)
+                    && accessor.body == nil
 
-            private static func isGetterOnly(_ binding: PatternBindingSyntax) -> Bool {
-                guard let accessors = binding.accessorBlock?.accessors else { return false }
-                switch accessors {
-                case .accessors(let list):
-                    guard list.count == 1, let accessor = list.first else { return false }
-                    return accessor.accessorSpecifier.tokenKind == .keyword(.get)
-                        && accessor.body == nil
-
-                case .getter:
-                    return false
-                }
+            case .getter:
+                return false
             }
         }
     }

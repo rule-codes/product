@@ -8,7 +8,9 @@
         ]
     }
 #else
-    @main enum Plugin {
+    @main enum Plugin {}
+
+    extension Plugin {
         static func main() {}
     }
 #endif

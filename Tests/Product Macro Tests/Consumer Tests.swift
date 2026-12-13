@@ -3,9 +3,11 @@
     import Testing
 
     private enum Greeting {
+        struct Failure: Swift.Error {}
+
         @Product
         protocol `Protocol` {
-            func greet(name: String) async throws -> String
+            func greet(name: String) async throws(Failure) -> String
         }
     }
 
@@ -58,7 +60,7 @@
         }
     }
 
-    private func use<Client: Greeting.`Protocol`>(_ client: Client) async throws -> String {
+    private func use<Client: Greeting.`Protocol`>(_ client: Client) async throws(Greeting.Failure) -> String {
         try await client.greet(name: "Blob")
     }
 

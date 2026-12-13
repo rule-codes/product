@@ -11,7 +11,7 @@
             conformingTo protocols: [TypeSyntax],
             in context: some MacroExpansionContext
         ) throws -> [DeclSyntax] {
-            try Product.Value.Derivation.memberwise(declaration)
+            try Product.Derivation.Value.memberwise(declaration)
         }
     }
 #endif

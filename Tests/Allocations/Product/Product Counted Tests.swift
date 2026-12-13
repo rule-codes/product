@@ -127,7 +127,9 @@
         @Test
         func `Product.encode(to:) by hand`() {
             let encoder = JSONEncoder()
-            Self.record("Product.encode(to:)", expected: 10) { Benchmark.consume(try? encoder.encode(Self.pair)) }
+            Self.record("Product.encode(to:)", expected: 10) {
+                do { Benchmark.consume(try encoder.encode(Self.pair)) } catch {}
+            }
         }
 
         @Test
@@ -135,7 +137,7 @@
             let decoder = JSONDecoder()
             let data = Data(Self.encoded)
             Self.record("Product.init(from:)", expected: 14) {
-                Benchmark.consume(try? decoder.decode(Product<Swift.Int, Swift.Int>.self, from: data))
+                do { Benchmark.consume(try decoder.decode(Product<Swift.Int, Swift.Int>.self, from: data)) } catch {}
             }
         }
     }

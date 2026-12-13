@@ -4,17 +4,6 @@
 
     extension Structural {
         struct Analysis {
-            struct Field {
-                let name: String
-                let type: String
-            }
-
-            struct Case {
-                let name: String
-                let arity: Int
-                let payloads: [TypeSyntax]
-            }
-
             let type: TypeSyntax
             let access: String
             let parameters: [String]

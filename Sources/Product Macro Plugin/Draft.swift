@@ -21,7 +21,7 @@
                 return text.content.text
             }
 
-            return try Product.Value.Derivation.draft(declaration, excluding: excluded)
+            return try Product.Derivation.Value.draft(declaration, excluding: excluded)
         }
     }
 #endif
