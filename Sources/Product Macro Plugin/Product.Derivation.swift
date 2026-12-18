@@ -3,7 +3,7 @@
     import Product_Syntax
     import SwiftSyntax
     import SwiftSyntaxBuilder
-    import Algebra_Shape_Macro_Support
+    import Algebra_Shape_Syntax
 
     extension Product {
         enum Derivation {}

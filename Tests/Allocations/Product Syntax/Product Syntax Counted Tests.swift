@@ -1,5 +1,5 @@
 #if (os(macOS) || os(Linux)) && !DEBUG
-    import Algebra_Shape_Macro_Support
+    import Algebra_Shape_Syntax
     import Benchmark
     import Product_Syntax
     import SwiftParser

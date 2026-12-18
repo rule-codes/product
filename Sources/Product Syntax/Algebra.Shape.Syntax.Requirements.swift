@@ -1,5 +1,5 @@
 #if Syntax
-    public import Algebra_Shape_Macro_Support
+    public import Algebra_Shape_Syntax
     public import Operation_Syntax
     public import SwiftSyntax
 

@@ -58,7 +58,7 @@ let package = Package(
         .target(
             name: "Product Syntax",
             dependencies: [
-                .product(name: "Algebra Shape Macro Support", package: "algebra"),
+                .product(name: "Algebra Shape Syntax", package: "algebra"),
                 .product(name: "Operation Syntax", package: "operation"),
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
             ]
@@ -67,7 +67,7 @@ let package = Package(
             name: "Product Macro Plugin",
             dependencies: [
                 .target(name: "Product Syntax"),
-                .product(name: "Algebra Shape Macro Support", package: "algebra"),
+                .product(name: "Algebra Shape Syntax", package: "algebra"),
                 .product(name: "Operation Syntax", package: "operation"),
                 .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
