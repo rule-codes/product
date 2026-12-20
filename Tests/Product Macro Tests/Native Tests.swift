@@ -7,7 +7,7 @@
         protocol Ports: Sendable { func ready() -> Bool }
     }
 
-    @Test private func `protocol native sendable controls product storage`() async {
+    @Test(.timeLimit(.minutes(1))) private func `protocol native sendable controls product storage`() async {
         let value = Native.Product(ready: { true })
         #expect(await Task.detached { value.ready() }.value)
     }

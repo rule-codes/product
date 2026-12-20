@@ -67,7 +67,7 @@
     extension `Derivation Tests`.`Product Derivation Tests` {
         @Suite
         struct Consumer {
-            @Test
+            @Test(.timeLimit(.minutes(1)))
             func `generated product carries an effectful operation`() async throws {
                 let product = Greeting.Product(greet: { name in "Hello, \(name)!" })
                 let greeting = try await use(product)
@@ -101,7 +101,7 @@
                 #expect(value == 42)
             }
 
-            @Test
+            @Test(.timeLimit(.minutes(1)))
             func `nested semantic protocol derives its conforming product`() async throws {
                 let counter = Counter.Product(increment: { $0 + 1 })
                 let example = Example.Product(
