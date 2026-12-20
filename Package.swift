@@ -67,17 +67,18 @@ let package = Package(
             name: "Product Macro Plugin",
             dependencies: [
                 .target(name: "Product Syntax"),
-                .product(name: "Algebra Shape Syntax", package: "algebra"),
-                .product(name: "Operation Syntax", package: "operation"),
-                .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
-                .product(name: "SwiftSyntax", package: "swift-syntax"),
-                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
-                .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
+                .product(name: "Algebra Shape Syntax", package: "algebra", condition: .when(traits: ["Macro"])),
+                .product(name: "Operation Syntax", package: "operation", condition: .when(traits: ["Macro"])),
+                .product(name: "SwiftCompilerPlugin", package: "swift-syntax", condition: .when(traits: ["Macro"])),
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Macro"])),
+                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax", condition: .when(traits: ["Macro"])),
+                .product(name: "SwiftSyntaxMacros", package: "swift-syntax", condition: .when(traits: ["Macro"])),
             ]
         ),
         .testTarget(
             name: "Product Macro Tests",
             dependencies: [
+                .product(name: "Algebra Shape Syntax", package: "algebra"),
                 .product(name: "Operation Syntax", package: "operation"),
                 .target(name: "Product Macro"),
                 .target(name: "Product Macro Plugin"),
