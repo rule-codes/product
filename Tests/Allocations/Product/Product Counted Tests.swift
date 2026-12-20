@@ -23,13 +23,19 @@
 
         @Test
         func `Product.subscript(dynamicMember:) by hand`() {
-            Self.record("Product.subscript(dynamicMember:)", expected: 0) { Benchmark.consume(Self.pair.1) }
+            Self.record(
+                "Product.subscript(dynamicMember: KeyPath<(repeat each Element), T>)",
+                expected: 0
+            ) { Benchmark.consume(Self.pair.1) }
         }
 
         @Test
         func `Product.subscript(dynamicMember:) writable by hand`() {
             var product = Self.pair
-            Self.record("Product.subscript(dynamicMember:)", expected: 0) { product.1 = Self.one }
+            Self.record(
+                "Product.subscript(dynamicMember: WritableKeyPath<(repeat each Element), T>)",
+                expected: 0
+            ) { product.1 = Self.one }
             Benchmark.consume(product)
         }
 
