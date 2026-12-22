@@ -17,6 +17,18 @@
                 var coordinates: [Coordinate] = []
                 var diagnostics: [String] = []
                 var names: Set<String> = []
+                let associated = declaration.memberBlock.members.compactMap { $0.decl.as(AssociatedTypeDeclSyntax.self) }
+                let associatedNames = Set(associated.map(\.name.text))
+                let noncopyable = Set(associated.filter(Self.suppressesCopyable).map(\.name.text))
+
+                if declaration.genericWhereClause != nil {
+                    diagnostics.append("a `where` clause on the protocol cannot be preserved by the product")
+                }
+                if Algebra.Shape.Syntax.Conformance.contains("AnyObject", in: declaration)
+                    || declaration.inheritanceClause?.inheritedTypes.contains(where: { $0.type.is(ClassRestrictionTypeSyntax.self) }) == true
+                {
+                    diagnostics.append("a class-bound protocol cannot be adopted by the product, which is a struct")
+                }
 
                 for member in declaration.memberBlock.members {
                     if let function = member.decl.as(FunctionDeclSyntax.self) {
@@ -26,6 +38,7 @@
                             fullName: coordinate.selector,
                             parameters: coordinate.parameters,
                             isRethrowing: coordinate.isRethrowing,
+                            associated: associatedNames,
                             names: &names,
                             reasons: &diagnostics
                         )
@@ -33,6 +46,7 @@
                     } else if let variable = member.decl.as(VariableDeclSyntax.self) {
                         if let property = Self.property(
                             variable,
+                            noncopyable: noncopyable,
                             names: &names,
                             reasons: &diagnostics
                         ) {
@@ -63,9 +77,20 @@
                         by: { $0 }
                     ).filter { $0.value.count > 1 }.keys
                 )
+                let properties = Set(
+                    coordinates.compactMap { coordinate -> String? in
+                        guard case .property(let property) = coordinate else { return nil }
+                        return property.name.text
+                    }
+                )
+                var taken = properties
                 self.coordinates = coordinates.map { coordinate in
                     guard case .function(var function) = coordinate else { return coordinate }
-                    function.storage = overloaded.contains(function.name.text) ? function.mangled : function.name.text
+                    let name = function.name.text
+                    var storage = overloaded.contains(name) || properties.contains(name) ? function.mangled : name
+                    while properties.contains(storage) || (storage != name && taken.contains(storage)) { storage += "_" }
+                    taken.insert(storage)
+                    function.storage = storage
                     return .function(function)
                 }
                 self.diagnostics = diagnostics
@@ -77,14 +102,10 @@
     extension Algebra.Shape.Syntax.Requirements {
         public var algebra: Algebra.Shape.Record {
             get throws(Algebra.Shape.Failure) {
-                do {
-                    return try Algebra.Shape.Record(
-                        functions.map { .init($0.storage, $0.algebra.implementation) }
-                            + properties.map { .init($0.name.text, Algebra.Shape.Syntax.Expression($0.type, parameters: []).algebra) }
-                    )
-                } catch {
-                    throw Algebra.Shape.Failure(converting: error)
-                }
+                try Algebra.Shape.Record(
+                    functions.map { .init($0.storage, $0.algebra.implementation) }
+                        + properties.map { .init($0.name.text, Algebra.Shape.Syntax.Expression($0.type, parameters: []).algebra) }
+                )
             }
         }
 
@@ -109,11 +130,26 @@
                     guard let property = properties.first(where: { $0.name.text == coordinate.name }) else {
                         throw Algebra.Shape.Failure("missing Swift representation for product coordinate")
                     }
-                    return .init(coordinate.name, type: property.type.trimmedDescription, mutable: true)
+                    let type = property.type.trimmedDescription
+                    return .init(coordinate.name, type: type, argument: Self.escaping(property.type) + type, mutable: true)
                 }
             } catch {
                 throw Algebra.Shape.Failure(converting: error)
             }
+        }
+
+        package static func escaping(_ type: TypeSyntax) -> String {
+            isFunction(type) ? "@escaping " : ""
+        }
+
+        private static func isFunction(_ type: TypeSyntax) -> Bool {
+            if let attributed = type.as(AttributedTypeSyntax.self) { return isFunction(attributed.baseType) }
+            if let tuple = type.as(TupleTypeSyntax.self), tuple.elements.count == 1, let only = tuple.elements.first,
+                only.firstName == nil
+            {
+                return isFunction(only.type)
+            }
+            return type.is(FunctionTypeSyntax.self)
         }
     }
 
@@ -174,9 +210,6 @@
             if associated.initializer != nil || associated.genericWhereClause != nil {
                 reasons.append("`\(name)` has a default or where clause that the product family cannot preserve")
             }
-            if (associated.inheritanceClause?.inheritedTypes.count ?? 0) > 1 {
-                reasons.append("`\(name)` has multiple constraints that the product family cannot preserve")
-            }
         }
 
         private static func validate(
@@ -184,6 +217,7 @@
             fullName: String,
             parameters: [Operation.Signature.Parameter],
             isRethrowing: Bool,
+            associated: Set<String>,
             names: inout Set<String>,
             reasons: inout [String]
         ) {
@@ -208,7 +242,7 @@
                 reasons.append("`\(name)` is rethrowing; stored function values cannot express rethrows")
             }
             if function.tokens(viewMode: .sourceAccurate).contains(where: {
-                $0.tokenKind == .keyword(.Self)
+                $0.tokenKind == .keyword(.Self) && !namesAssociatedType($0, associated)
             }) {
                 reasons.append("`\(name)` refers to Self, which would change meaning on the generated product")
             }
@@ -228,6 +262,12 @@
                 if declaration.ellipsis != nil {
                     reasons.append("`\(name)` has a variadic parameter; stored function values cannot be variadic")
                 }
+                if contains(declaration.type, where: { $0.as(AttributeSyntax.self)?.attributeName.trimmedDescription == "autoclosure" }) {
+                    reasons.append("`\(name)` has an `@autoclosure` parameter, which forwarding cannot pass on unevaluated")
+                }
+                if contains(declaration.type, where: { $0.as(SomeOrAnyTypeSyntax.self)?.someOrAnySpecifier.tokenKind == .keyword(.some) }) {
+                    reasons.append("`\(name)` has a `some` parameter; stored function values cannot be generic")
+                }
                 if declaration.defaultValue != nil {
                     reasons.append("`\(name)` has a default argument that would be lost by the product field")
                 }
@@ -236,6 +276,7 @@
 
         private static func property(
             _ variable: VariableDeclSyntax,
+            noncopyable: Set<String>,
             names: inout Set<String>,
             reasons: inout [String]
         ) -> Property? {
@@ -256,17 +297,76 @@
             if !names.insert(name.text).inserted {
                 reasons.append("`\(name.text)` duplicates another product coordinate")
             }
+            if stores(type, any: ["Self"], directly: true) {
+                reasons.append("`\(name.text)` is `Self`, which the product cannot store in itself")
+            }
+            if stores(type, any: noncopyable, directly: false) {
+                reasons.append("`\(name.text)` has a noncopyable type, which the copyable product cannot store")
+            }
             return Property(declaration: variable, name: name, type: type)
         }
 
         private static func associatedType(
             _ declaration: AssociatedTypeDeclSyntax
         ) -> Associated {
-            Associated(
+            let inherited = declaration.inheritanceClause?.inheritedTypes.map(\.type.trimmed) ?? []
+            return Associated(
                 declaration: declaration,
                 name: declaration.name,
-                constraint: declaration.inheritanceClause?.inheritedTypes.first?.type
+                constraint: inherited.count > 1
+                    ? TypeSyntax(
+                        CompositionTypeSyntax(
+                            elements: CompositionTypeElementListSyntax(
+                                inherited.enumerated().map { offset, type in
+                                    CompositionTypeElementSyntax(
+                                        type: type,
+                                        ampersand: offset == inherited.indices.last
+                                            ? nil : .binaryOperator("&", leadingTrivia: .space, trailingTrivia: .space)
+                                    )
+                                }
+                            )
+                        )
+                    )
+                    : inherited.first
             )
+        }
+
+        private static func suppressesCopyable(_ declaration: AssociatedTypeDeclSyntax) -> Bool {
+            declaration.inheritanceClause?.inheritedTypes.contains { inherited in
+                contains(inherited.type) { $0.as(SuppressedTypeSyntax.self)?.type.trimmedDescription.hasSuffix("Copyable") == true }
+            } ?? false
+        }
+
+        private static func namesAssociatedType(_ token: TokenSyntax, _ associated: Set<String>) -> Bool {
+            guard let base = token.parent?.as(IdentifierTypeSyntax.self), let member = base.parent?.as(MemberTypeSyntax.self)
+            else { return false }
+            return member.baseType.id == base.id && associated.contains(member.name.text)
+        }
+
+        private static func contains(_ node: some SyntaxProtocol, where matches: (Syntax) -> Bool) -> Bool {
+            matches(Syntax(node)) || node.children(viewMode: .sourceAccurate).contains { contains($0, where: matches) }
+        }
+
+        private static func stores(_ type: TypeSyntax, any names: Set<String>, directly: Bool) -> Bool {
+            func holds(_ inner: TypeSyntax) -> Bool { stores(inner, any: names, directly: directly) }
+            if let identifier = type.as(IdentifierTypeSyntax.self) {
+                if names.contains(identifier.name.text) { return true }
+                if directly && identifier.name.text != "Optional" { return false }
+                return identifier.genericArgumentClause?.arguments.contains { argument in
+                    guard case .type(let value) = argument.argument else { return false }
+                    return holds(value)
+                } ?? false
+            }
+            if let member = type.as(MemberTypeSyntax.self) {
+                return member.baseType.trimmedDescription == "Self" && names.contains(member.name.text)
+            }
+            if let optional = type.as(OptionalTypeSyntax.self) { return holds(optional.wrappedType) }
+            if let optional = type.as(ImplicitlyUnwrappedOptionalTypeSyntax.self) { return holds(optional.wrappedType) }
+            if let tuple = type.as(TupleTypeSyntax.self) { return tuple.elements.contains { holds($0.type) } }
+            guard !directly else { return false }
+            if let array = type.as(ArrayTypeSyntax.self) { return holds(array.element) }
+            if let dictionary = type.as(DictionaryTypeSyntax.self) { return holds(dictionary.key) || holds(dictionary.value) }
+            return false
         }
 
         private static func isGetterOnly(_ binding: PatternBindingSyntax) -> Bool {

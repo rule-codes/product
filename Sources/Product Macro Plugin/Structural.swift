@@ -12,9 +12,8 @@
             conformingTo protocols: [TypeSyntax],
             in context: some MacroExpansionContext
         ) throws -> [ExtensionDeclSyntax] {
-            guard let analysis = Structural.Analysis(declaration, type: type),
-                analysis.isEnum, analysis.suppressesCopyable, !analysis.parameters.isEmpty
-            else {
+            let analysis = try Structural.Analysis(declaration, type: type)
+            guard analysis.suppressesCopyable, !analysis.parameters.isEmpty else {
                 throw MacroExpansionErrorMessage("_Structural requires a generated generic noncopyable sum.")
             }
             return Structural.Derivation.copyable(of: analysis)

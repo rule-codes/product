@@ -8,76 +8,91 @@
             let access: String
             let parameters: [String]
             let noncopyableParameters: [String]
-            let fields: [Field]
-            let componentTypes: [TypeSyntax]
+            let nonescapableParameters: [String]
             let cases: [Case]
             let suppressesCopyable: Bool
-            let suppressesEscapable: Bool
 
-            let isEnum: Bool
-
-            init?(_ declaration: some DeclGroupSyntax, type: some TypeSyntaxProtocol) {
-                let inheritance: InheritanceClauseSyntax?
-                let modifiers: DeclModifierListSyntax
-                let generics: GenericParameterClauseSyntax?
-                if let structure = declaration.as(StructDeclSyntax.self) {
-                    inheritance = structure.inheritanceClause
-                    modifiers = structure.modifiers
-                    generics = structure.genericParameterClause
-                    isEnum = false
-                    let properties = Algebra.Shape.Syntax.Properties(structure)
-                    guard properties.diagnostics.isEmpty else { return nil }
-                    componentTypes = properties.fields.map(\.type)
-                    fields = properties.fields.flatMap { Self.coordinates(name: $0.name, type: $0.type) }
-                    cases = []
-                } else if let enumeration = declaration.as(EnumDeclSyntax.self) {
-                    inheritance = enumeration.inheritanceClause
-                    modifiers = enumeration.modifiers
-                    generics = enumeration.genericParameterClause
-                    isEnum = true
-                    fields = []
-                    componentTypes = Algebra.Shape.Syntax.Recursion.elements(of: enumeration).flatMap { Algebra.Shape.Syntax.Recursion.parameters(of: $0).map(\.type) }
-                    cases = enumeration.memberBlock.members.flatMap { member in
-                        member.decl.as(EnumCaseDeclSyntax.self)?.elements.map {
-                            Case(name: $0.name.text, arity: $0.parameterClause?.parameters.count ?? 0, payloads: $0.parameterClause?.parameters.map(\.type) ?? [])
-                        } ?? []
-                    }
-                } else {
-                    return nil
+            init(_ declaration: some DeclGroupSyntax, type: some TypeSyntaxProtocol) throws(Algebra.Shape.Failure) {
+                guard let enumeration = declaration.as(EnumDeclSyntax.self) else {
+                    throw Algebra.Shape.Failure("_Structural requires a generated generic noncopyable sum.")
+                }
+                guard !Algebra.Shape.Syntax.Recursion.hasConditionalCases(enumeration) else {
+                    throw Algebra.Shape.Failure("_Structural does not support enum cases inside `#if`.")
                 }
                 self.type = TypeSyntax(type.trimmed)
-                access =
-                    modifiers.first {
-                        $0.name.tokenKind == .keyword(.public) || $0.name.tokenKind == .keyword(.package)
-                    }.map { "\($0.name.text) " } ?? ""
-                parameters = generics?.parameters.map(\.name.text) ?? []
-                noncopyableParameters = generics?.parameters.filter { $0.inheritedType?.trimmedDescription.contains("~Copyable") == true }.map(\.name.text) ?? []
-                let suppressed =
-                    inheritance?.inheritedTypes.compactMap {
-                        $0.type.as(SuppressedTypeSyntax.self)?.type.as(IdentifierTypeSyntax.self)?.name.text
-                    } ?? []
-                suppressesCopyable = suppressed.contains("Copyable")
-                suppressesEscapable = suppressed.contains("Escapable")
+                access = Algebra.Shape.Syntax.Recursion.access(of: enumeration)
+                let generics = enumeration.genericParameterClause?.parameters.map { $0 } ?? []
+                parameters = generics.map(\.name.text)
+                let constraints =
+                    enumeration.genericWhereClause?.requirements.compactMap { $0.requirement.as(ConformanceRequirementSyntax.self) } ?? []
+                func suppressing(_ capability: String) -> [String] {
+                    let constrained = Set(constraints.filter { Self.suppresses($0.rightType, capability) }.map(\.leftType.trimmedDescription))
+                    return generics.filter { generic in
+                        generic.inheritedType.map { Self.suppresses($0, capability) } == true || constrained.contains(generic.name.text)
+                    }.map(\.name.text)
+                }
+                noncopyableParameters = suppressing("Copyable")
+                nonescapableParameters = suppressing("Escapable")
+                suppressesCopyable =
+                    enumeration.inheritanceClause?.inheritedTypes.contains { Self.suppresses($0.type, "Copyable") } ?? false
+                cases = Algebra.Shape.Syntax.Recursion.elements(of: enumeration).map {
+                    Case(name: $0.name.text, payloads: Algebra.Shape.Syntax.Recursion.parameters(of: $0).map(\.type))
+                }
+                for payload in cases.flatMap(\.payloads).flatMap({ Self.coordinates(name: "", type: $0) }) {
+                    guard !mentionsParameter(payload.type) || isParameter(payload.type) else {
+                        throw Algebra.Shape.Failure(
+                            "_Structural cannot state the capabilities of the payload `\(payload.type.trimmedDescription)`; a generic payload is a parameter, its member type, or a tuple of those."
+                        )
+                    }
+                }
             }
         }
     }
 
     extension Structural.Analysis {
-        static func coordinates(name: String, type: TypeSyntax) -> [Field] {
-            guard let tuple = type.as(TupleTypeSyntax.self) else { return [Field(name: name, type: type.trimmedDescription)] }
+        private static func suppresses(_ type: TypeSyntax, _ capability: String) -> Bool {
+            if let composition = type.as(CompositionTypeSyntax.self) {
+                return composition.elements.contains { suppresses($0.type, capability) }
+            }
+            guard let suppressed = type.as(SuppressedTypeSyntax.self) else { return false }
+            return [capability, "Swift.\(capability)", "Swift::\(capability)"].contains(suppressed.type.trimmedDescription)
+        }
+
+        static func coordinates(name: String, type: TypeSyntax) -> [(name: String, type: TypeSyntax)] {
+            guard let tuple = type.as(TupleTypeSyntax.self) else { return [(name, type.trimmed)] }
+            if tuple.elements.count == 1, let only = tuple.elements.first, only.firstName == nil {
+                return coordinates(name: name, type: only.type)
+            }
             return tuple.elements.enumerated().flatMap { coordinates(name: "\(name).\($0.offset)", type: $0.element.type) }
         }
 
+        private func mentionsParameter(_ type: TypeSyntax) -> Bool {
+            type.tokens(viewMode: .sourceAccurate).contains { parameters.contains($0.text) }
+        }
+
+        private func isParameter(_ type: TypeSyntax) -> Bool {
+            if let member = type.as(MemberTypeSyntax.self) { return isParameter(member.baseType) }
+            guard let identifier = type.as(IdentifierTypeSyntax.self) else { return false }
+            return identifier.genericArgumentClause == nil && parameters.contains(identifier.name.text)
+        }
+
+        var dependentTypes: [String] {
+            let types = cases.flatMap(\.payloads).flatMap { Self.coordinates(name: "", type: $0) }.map(\.type)
+            return Set(types.filter(mentionsParameter).map(\.trimmedDescription)).sorted()
+        }
+
+        var canRestoreCopyable: Bool {
+            !Set(dependentTypes).isDisjoint(with: noncopyableParameters)
+        }
+
         func requirements(for capability: String) -> String {
-            let dependent = componentTypes.flatMap { Self.coordinates(name: "", type: $0) }.map(\.type).filter { spelling in
-                spelling.split(whereSeparator: { !$0.isLetter && !$0.isNumber && $0 != "_" }).contains { parameters.contains(String($0)) }
+            let dependent = dependentTypes
+            var predicates = dependent.map { "\($0): \(capability)" }
+            let restores = ["Copyable", "Swift::Copyable", "Swift::Equatable", "Swift::Hashable"].contains(capability)
+            for parameter in noncopyableParameters where !(restores && dependent.contains(parameter)) {
+                predicates.append("\(parameter): ~Swift::Copyable")
             }
-            let unique = Array(Set(dependent)).sorted()
-            var predicates = unique.map { "\($0): \(capability)" }
-            for parameter in noncopyableParameters {
-                let restoringCopyable = unique.contains(parameter) && ["Copyable", "Swift::Copyable", "Swift::Equatable", "Swift::Hashable"].contains(capability)
-                if !restoringCopyable { predicates.append("\(parameter): ~Swift::Copyable") }
-            }
+            predicates += nonescapableParameters.map { "\($0): ~Swift::Escapable" }
             return predicates.isEmpty ? "" : " where " + predicates.joined(separator: ", ")
         }
     }

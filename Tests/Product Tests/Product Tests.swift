@@ -408,3 +408,10 @@ extension `Product Tests`.`Products preserve component arity through operations 
         #expect(array[3].2 == 3)
     }
 }
+
+@Test func `products holding NaN order as their tuples do`() {
+    let product = Product(Double.nan, 1) < Product(Double.nan, 2)
+    let tuple = (Double.nan, 1) < (Double.nan, 2)
+
+    #expect(product == tuple)
+}

@@ -10,7 +10,7 @@
         static func expansion(
             of node: AttributeSyntax,
             providingPeersOf declaration: some DeclSyntaxProtocol,
-            in _: some MacroExpansionContext
+            in context: some MacroExpansionContext
         ) throws -> [DeclSyntax] {
             guard let declaration = declaration.as(ProtocolDeclSyntax.self) else {
                 throw MacroExpansionErrorMessage("@Product applies to a protocol declaration only.")
@@ -21,7 +21,8 @@
                     "@Product cannot represent every requirement: \(analysis.diagnostics.joined(separator: "; "))."
                 )
             }
-            return Product.Derivation.peers(of: analysis)
+            let inherited = Product.Derivation.Access(extension: context.lexicalContext)?.keyword ?? ""
+            return Product.Derivation.peers(of: analysis, inheriting: inherited)
         }
     }
 #endif

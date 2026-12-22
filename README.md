@@ -10,8 +10,8 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `.package(url: "https://github.com/rule-codes/product", branch: "main")`
 - `.product(name: "Product", package: "product")`
-- `.product(name: "Product Macro", package: "product")`
-- `.product(name: "Product Syntax", package: "product")`
+- `.product(name: "Product Macro", package: "product")`, which needs `traits: ["Macro"]` on the `.package` line
+- `.product(name: "Product Syntax", package: "product")`, which needs `traits: ["Syntax"]` on the `.package` line
 
 ## Products
 
