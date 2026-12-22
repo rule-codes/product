@@ -18,6 +18,17 @@
         var title: String = ""
     }
 
+    @Memberwise
+    private struct ClosureRecord {
+        let plain: () -> Int
+        let attributed: @Sendable () -> Int
+    }
+
+    @Test private func `initializer keeps attributed closures`() {
+        let record = ClosureRecord(plain: { 1 }, attributed: { 2 })
+        #expect(record.plain() == 1 && record.attributed() == 2)
+    }
+
     @Test private func `draft is the complementary product`() {
         var record = ValueRecord(id: 1, created: 123)
         #expect(record.draft == ValueRecord.Draft())

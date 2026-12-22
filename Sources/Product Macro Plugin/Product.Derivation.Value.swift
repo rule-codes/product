@@ -29,7 +29,8 @@
             do {
                 let record = try Algebra.Shape.Syntax.Record(
                     stored.map { field in
-                        let escaping = field.type.is(FunctionTypeSyntax.self) ? "@escaping " : ""
+                        let bare = field.type.as(AttributedTypeSyntax.self)?.baseType ?? field.type
+                        let escaping = bare.is(FunctionTypeSyntax.self) ? "@escaping " : ""
                         return .init(
                             field.name,
                             type: field.type.trimmedDescription,
