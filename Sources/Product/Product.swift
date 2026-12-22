@@ -13,11 +13,6 @@ public struct Product<each Element> {
 extension Product {
 
     @inlinable
-    public subscript<T>(dynamicMember keyPath: KeyPath<(repeat each Element), T>) -> T {
-        values[keyPath: keyPath]
-    }
-
-    @inlinable
     public subscript<T>(
         dynamicMember keyPath: WritableKeyPath<(repeat each Element), T>
     ) -> T {
@@ -48,40 +43,10 @@ extension Product {
 extension Product {
 
     @inlinable
-    public static func append<T>(
-        _ product: consuming Product,
-        _ value: consuming T
-    ) -> Product<repeat each Element, T> {
-        product.append(value)
-    }
-
-    @inlinable
-    public static func prepend<T>(
-        _ product: consuming Product,
-        _ value: consuming T
-    ) -> Product<T, repeat each Element> {
-        product.prepend(value)
-    }
-}
-
-extension Product {
-
-    @inlinable
     public consuming func fold<R, E: Swift::Error>(
         _ body: (repeat each Element) throws(E) -> R
     ) throws(E) -> R {
         try body(repeat each values)
-    }
-}
-
-extension Product {
-
-    @inlinable
-    public static func fold<R, E: Swift::Error>(
-        _ product: consuming Product,
-        _ body: (repeat each Element) throws(E) -> R
-    ) throws(E) -> R {
-        try product.fold(body)
     }
 }
 
@@ -94,17 +59,6 @@ extension Product {
         Product<repeat each NewElement>(
             repeat try (each transforms)(each values)
         )
-    }
-}
-
-extension Product {
-
-    @inlinable
-    public static func map<each NewElement, E: Swift::Error>(
-        _ product: consuming Product,
-        _ transforms: repeat (each Element) throws(E) -> each NewElement
-    ) throws(E) -> Product<repeat each NewElement> {
-        try product.map(repeat each transforms)
     }
 }
 
@@ -200,16 +154,5 @@ extension Product {
         Product<repeat (each Element, each Other)>(
             repeat (each values, each other.values)
         )
-    }
-}
-
-extension Product {
-
-    @inlinable
-    public static func zip<each Other>(
-        _ product: consuming Product,
-        _ other: consuming Product<repeat each Other>
-    ) -> Product<repeat (each Element, each Other)> {
-        product.zip(other)
     }
 }

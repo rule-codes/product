@@ -52,6 +52,39 @@
             }
 
             @Test
+            func `a property requirement is a mutable coordinate of the product`() throws {
+                let source = Parser.parse(source: "protocol Named { var name: String { get } }")
+                let protocolDeclaration = try #require(
+                    source.statements.first?.item.as(ProtocolDeclSyntax.self)
+                )
+                let analysis = Algebra.Shape.Syntax.Requirements(protocolDeclaration)
+                let record = try analysis.storage()
+
+                #expect(try analysis.algebra.fields.map(\.name) == ["name"])
+                #expect(record.fields.map(\.type) == ["String"])
+                #expect(record.fields.map(\.mutable) == [true])
+            }
+
+            @Test
+            func `two properties of one name have no product shape`() throws {
+                let source = Parser.parse(source: "protocol Named { var name: String { get }\n var name: Int { get } }")
+                let protocolDeclaration = try #require(
+                    source.statements.first?.item.as(ProtocolDeclSyntax.self)
+                )
+                let analysis = Algebra.Shape.Syntax.Requirements(protocolDeclaration)
+
+                #expect(throws: Algebra.Shape.Failure.self) { try analysis.algebra }
+            }
+
+            @Test
+            func `an error that is not a shape failure becomes one that describes it`() {
+                struct Broken: Swift.Error, CustomStringConvertible { let description = "broken" }
+                let converted = Algebra.Shape.Failure(converting: Broken())
+
+                #expect(String(describing: converted).contains("broken"))
+            }
+
+            @Test
             func `analysis records ordered coordinates and parameter conventions once`() throws {
                 let source = Parser.parse(
                     source: """
