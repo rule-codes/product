@@ -59,7 +59,7 @@
                     else { return false }
                     return arguments.allSatisfy { argument in
                         argument.expression.is(KeyPathExprSyntax.self)
-                            || argument.expression.as(MemberAccessExprSyntax.self)?.declName.baseName.tokenKind == .keyword(.self)
+                            || argument.label == nil && argument.expression.as(MemberAccessExprSyntax.self)?.declName.baseName.tokenKind == .keyword(.self)
                     }
                 }
         }

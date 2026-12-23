@@ -6,7 +6,8 @@
     @testable import Product_Macro_Plugin
 
     private let productMacros: [String: MacroSpec] = [
-        "Product": MacroSpec(type: Product_Macro_Plugin::Product.self)
+        "Product": MacroSpec(type: Product_Macro_Plugin::Product.self),
+        "Memberwise": MacroSpec(type: Product_Macro_Plugin::Memberwise.self),
     ]
 
     private func expectProductExpansion(
@@ -44,6 +45,27 @@
     extension `Derivation Tests`.`Product Derivation Tests` {
         @Suite
         struct Expansion {
+            @Test
+            func `an attribute that states a representation leaves its property a parameter`() {
+                expectProductExpansion(
+                    """
+                    @Memberwise
+                    struct Goal {
+                        @Column(as: Seconds.self) let at: Instant
+                    }
+                    """,
+                    expandedSource: """
+                        struct Goal {
+                            @Column(as: Seconds.self) let at: Instant
+
+                            init(at: Instant) {
+                                self.at = at
+                            }
+                        }
+                        """
+                )
+            }
+
             @Test
             func `protocol expands to its operation product`() {
                 expectProductExpansion(
