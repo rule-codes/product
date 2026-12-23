@@ -13,7 +13,7 @@
 
             public init(_ declaration: ProtocolDeclSyntax) {
                 self.declaration = declaration
-                access = Self.access(of: declaration)
+                access = Algebra.Shape.Syntax.Access.modifier(of: declaration)
                 var coordinates: [Coordinate] = []
                 var diagnostics: [String] = []
                 var names: Set<String> = []
@@ -177,24 +177,6 @@
     }
 
     extension Algebra.Shape.Syntax.Requirements {
-        private static func access(
-            of declaration: ProtocolDeclSyntax
-        ) -> DeclModifierSyntax? {
-            for modifier in declaration.modifiers {
-                switch modifier.name.tokenKind {
-                case .keyword(.public), .keyword(.package), .keyword(.fileprivate):
-                    return modifier
-
-                case .keyword(.private):
-                    return DeclModifierSyntax(name: .keyword(.fileprivate))
-
-                default:
-                    continue
-                }
-            }
-            return nil
-        }
-
         private static func validate(
             _ associated: AssociatedTypeDeclSyntax,
             names: inout Set<String>,
