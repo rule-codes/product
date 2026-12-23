@@ -55,13 +55,24 @@
         private func isSettledByWrapper(_ field: Algebra.Shape.Syntax.Properties.Field) -> Bool {
             field.initial == nil
                 && field.declaration.attributes.contains { element in
-                    guard case .argumentList(let arguments) = element.as(AttributeSyntax.self)?.arguments, !arguments.isEmpty
+                    guard element.as(AttributeSyntax.self)?.attributeName.trimmedDescription != "Default",
+                        case .argumentList(let arguments) = element.as(AttributeSyntax.self)?.arguments, !arguments.isEmpty
                     else { return false }
                     return arguments.allSatisfy { argument in
                         argument.expression.is(KeyPathExprSyntax.self)
                             || argument.label == nil && argument.expression.as(MemberAccessExprSyntax.self)?.declName.baseName.tokenKind == .keyword(.self)
                     }
                 }
+        }
+
+        private static func stated(_ field: Algebra.Shape.Syntax.Properties.Field) -> ExprSyntax? {
+            for element in field.declaration.attributes {
+                guard let attribute = element.as(AttributeSyntax.self), attribute.attributeName.trimmedDescription == "Default",
+                    case .argumentList(let arguments) = attribute.arguments
+                else { continue }
+                return arguments.first?.expression
+            }
+            return nil
         }
 
         func isParameter(_ field: Algebra.Shape.Syntax.Properties.Field) -> Bool {
@@ -78,6 +89,7 @@
         private func referenced(by field: Algebra.Shape.Syntax.Properties.Field) -> Product.Derivation.Access {
             var names = field.type.tokens(viewMode: .sourceAccurate).map(\.text)
             names += field.initial?.tokens(viewMode: .sourceAccurate).map(\.text) ?? []
+            names += Self.stated(field)?.tokens(viewMode: .sourceAccurate).map(\.text) ?? []
             return names.compactMap { members[$0] }.min() ?? .public
         }
 
@@ -87,7 +99,7 @@
             let optional = field.type.is(OptionalTypeSyntax.self) || field.type.is(ImplicitlyUnwrappedOptionalTypeSyntax.self)
             return (
                 ownership + escaping + field.type.trimmedDescription,
-                field.initial?.trimmedDescription
+                (field.initial ?? Self.stated(field))?.trimmedDescription
                     ?? (optional && field.isMutable && field.declaration.attributes.isEmpty ? "nil" : nil)
             )
         }

@@ -4,7 +4,7 @@
 
     @main struct Plugin: CompilerPlugin {
         let providingMacros: [any SwiftSyntaxMacros.Macro.Type] = [
-            Product.self, Memberwise.self, Draft.self, Structural.self,
+            Product.self, Memberwise.self, Default.self, Draft.self, Structural.self,
         ]
     }
 #else

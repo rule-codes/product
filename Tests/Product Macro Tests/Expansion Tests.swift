@@ -8,6 +8,7 @@
     private let productMacros: [String: MacroSpec] = [
         "Product": MacroSpec(type: Product_Macro_Plugin::Product.self),
         "Memberwise": MacroSpec(type: Product_Macro_Plugin::Memberwise.self),
+        "Default": MacroSpec(type: Product_Macro_Plugin::Default.self),
     ]
 
     private func expectProductExpansion(
@@ -222,6 +223,56 @@
                     diagnostics: [
                         DiagnosticSpec(
                             message: "@Product cannot represent every requirement: `var value: Int { get set }` is not a getter-only property requirement.",
+                            line: 2,
+                            column: 5
+                        )
+                    ]
+                )
+            }
+
+            @Test
+            func `a constant's stated default is its parameter's default`() {
+                expectProductExpansion(
+                    """
+                    @Memberwise
+                    public struct Goal {
+                        @Default(Kind.url) public let kind: Kind
+                        @Default(\\Kind.self) public let path: KeyPath<Kind, Kind>
+                        @Default([]) private let names: [String]
+                    }
+                    """,
+                    expandedSource: """
+                        public struct Goal {
+                            public let kind: Kind
+                            public let path: KeyPath<Kind, Kind>
+                            private let names: [String]
+
+                            fileprivate init(kind: Kind = Kind.url, path: KeyPath<Kind, Kind> = \\Kind.self, names: [String] = []) {
+                                self.kind = kind
+                                self.path = path
+                                self.names = names
+                            }
+                        }
+                        """
+                )
+            }
+
+            @Test
+            func `a default on a variable is diagnosed`() {
+                expectProductExpansion(
+                    """
+                    struct Goal {
+                        @Default(1) var count: Int
+                    }
+                    """,
+                    expandedSource: """
+                        struct Goal {
+                            var count: Int
+                        }
+                        """,
+                    diagnostics: [
+                        DiagnosticSpec(
+                            message: "Default is for a constant without an initial value; a variable states its own.",
                             line: 2,
                             column: 5
                         )

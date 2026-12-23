@@ -24,6 +24,27 @@
         let attributed: @Sendable () -> Int
     }
 
+    @Memberwise
+    private struct DefaultedRecord {
+        enum Kind: Equatable {
+            case url
+            case path
+        }
+
+        let name: String
+        @Default(Kind.url) let kind: Kind
+        @Default(nil) let note: String?
+        @Default([]) let traits: [String]
+        @Default(10_000) let rows: UInt
+    }
+
+    @Test private func `initializer gives a constant its stated default`() {
+        let stated = DefaultedRecord(name: "a", kind: .path, note: "b", traits: ["c"], rows: 1)
+        #expect(stated.kind == .path && stated.note == "b" && stated.traits == ["c"] && stated.rows == 1)
+        let bare = DefaultedRecord(name: "a")
+        #expect(bare.kind == .url && bare.note == nil && bare.traits.isEmpty && bare.rows == 10_000)
+    }
+
     @Test private func `initializer keeps attributed closures`() {
         let record = ClosureRecord(plain: { 1 }, attributed: { 2 })
         #expect(record.plain() == 1 && record.attributed() == 2)

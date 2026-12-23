@@ -40,6 +40,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 ### Product_Macro
 
+- `Default(_:)` (macro)
 - `Draft(excluding:)` (macro)
 - `Memberwise()` (macro)
 - `Product()` (macro)
