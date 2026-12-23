@@ -19,7 +19,7 @@
                         type: field.type.trimmedDescription,
                         argument: parameter.argument,
                         initial: parameter.initial,
-                        mutable: field.isMutable
+                        mutable: field.isMutable || storage.isParameter(field)
                     )
                 }
             )
