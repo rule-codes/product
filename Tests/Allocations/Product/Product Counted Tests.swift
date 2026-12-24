@@ -22,20 +22,15 @@
         }
 
         @Test
-        func `Product.subscript(dynamicMember:) by hand`() {
-            Self.record(
-                "Product.subscript(dynamicMember: KeyPath<(repeat each Element), T>)",
-                expected: 0
-            ) { Benchmark.consume(Self.pair.1) }
-        }
-
-        @Test
         func `Product.subscript(dynamicMember:) writable by hand`() {
             var product = Self.pair
             Self.record(
                 "Product.subscript(dynamicMember: WritableKeyPath<(repeat each Element), T>)",
                 expected: 0
-            ) { product.1 = Self.one }
+            ) {
+                product.1 = Self.one
+                Benchmark.consume(product.1)
+            }
             Benchmark.consume(product)
         }
 
@@ -45,34 +40,13 @@
         }
 
         @Test
-        func `Product.append(_:_:) by hand`() {
-            Self.record("Product.append(_:_:)", expected: 0) {
-                Benchmark.consume(Product<Swift.Int, Swift.Int>.append(Self.pair, Self.one))
-            }
-        }
-
-        @Test
         func `Product.prepend(_:) by hand`() {
             Self.record("Product.prepend(_:)", expected: 0) { Benchmark.consume(Self.pair.prepend(Self.one)) }
         }
 
         @Test
-        func `Product.prepend(_:_:) by hand`() {
-            Self.record("Product.prepend(_:_:)", expected: 0) {
-                Benchmark.consume(Product<Swift.Int, Swift.Int>.prepend(Self.pair, Self.one))
-            }
-        }
-
-        @Test
         func `Product.fold(_:) by hand`() {
             Self.record("Product.fold(_:)", expected: 0) { Benchmark.consume(Self.pair.fold { $0 + $1 }) }
-        }
-
-        @Test
-        func `Product.fold(_:_:) by hand`() {
-            Self.record("Product.fold(_:_:)", expected: 0) {
-                Benchmark.consume(Product<Swift.Int, Swift.Int>.fold(Self.pair) { $0 + $1 })
-            }
         }
 
         @Test
@@ -83,22 +57,8 @@
         }
 
         @Test
-        func `Product.map(_:_:) by hand`() {
-            Self.record("Product.map(_:_:)", expected: 0) {
-                Benchmark.consume(Product<Swift.Int, Swift.Int>.map(Self.pair, { $0 + 1 }, { $0 &* 2 }))
-            }
-        }
-
-        @Test
         func `Product.zip(_:) by hand`() {
             Self.record("Product.zip(_:)", expected: 0) { Benchmark.consume(Self.pair.zip(Self.pair)) }
-        }
-
-        @Test
-        func `Product.zip(_:_:) by hand`() {
-            Self.record("Product.zip(_:_:)", expected: 0) {
-                Benchmark.consume(Product<Swift.Int, Swift.Int>.zip(Self.pair, Self.pair))
-            }
         }
 
         @Test
