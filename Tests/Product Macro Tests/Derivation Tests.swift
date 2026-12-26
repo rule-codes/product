@@ -85,6 +85,38 @@
             }
 
             @Test
+            func `an associated type with two requirements is constrained by their composition`() throws {
+                let source = Parser.parse(source: "protocol P { associatedtype Item: Sendable, Hashable }")
+                let protocolDeclaration = try #require(source.statements.first?.item.as(ProtocolDeclSyntax.self))
+                let analysis = Algebra.Shape.Syntax.Requirements(protocolDeclaration)
+                let associated = try #require(analysis.associatedTypes.first)
+
+                #expect(associated.constraint?.trimmedDescription == "Sendable & Hashable")
+            }
+
+            @Test
+            func `a generic argument of a stored property is judged as the property is`() throws {
+                let source = Parser.parse(
+                    source: """
+                        protocol P {
+                            associatedtype Item: ~Copyable
+                            var next: Optional<Self> { get }
+                            var items: Array<Item> { get }
+                        }
+                        """
+                )
+                let protocolDeclaration = try #require(source.statements.first?.item.as(ProtocolDeclSyntax.self))
+                let analysis = Algebra.Shape.Syntax.Requirements(protocolDeclaration)
+
+                #expect(
+                    analysis.diagnostics == [
+                        "`next` is `Self`, which the product cannot store in itself",
+                        "`items` has a noncopyable type, which the copyable product cannot store",
+                    ]
+                )
+            }
+
+            @Test
             func `analysis records ordered coordinates and parameter conventions once`() throws {
                 let source = Parser.parse(
                     source: """
