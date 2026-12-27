@@ -78,15 +78,15 @@ let package = Package(
         .testTarget(
             name: "Product Macro Tests",
             dependencies: [
-                .product(name: "Algebra Shape Syntax", package: "algebra"),
-                .product(name: "Operation Syntax", package: "operation"),
+                .product(name: "Algebra Shape Syntax", package: "algebra", condition: .when(traits: ["Macro"])),
+                .product(name: "Operation Syntax", package: "operation", condition: .when(traits: ["Macro"])),
                 .target(name: "Product Macro"),
                 .target(name: "Product Macro Plugin"),
                 .target(name: "Product Syntax"),
-                .product(name: "SwiftParser", package: "swift-syntax"),
-                .product(name: "SwiftSyntax", package: "swift-syntax"),
-                .product(name: "SwiftSyntaxMacroExpansion", package: "swift-syntax"),
-                .product(name: "SwiftSyntaxMacrosGenericTestSupport", package: "swift-syntax"),
+                .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["Macro"])),
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Macro"])),
+                .product(name: "SwiftSyntaxMacroExpansion", package: "swift-syntax", condition: .when(traits: ["Macro"])),
+                .product(name: "SwiftSyntaxMacrosGenericTestSupport", package: "swift-syntax", condition: .when(traits: ["Macro"])),
             ]
         ),
     ],
