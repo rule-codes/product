@@ -1,6 +1,5 @@
 #if Macro
     import SwiftSyntax
-    import SwiftSyntaxBuilder
 
     extension Structural {
         enum Derivation {}
@@ -9,7 +8,7 @@
     extension Structural.Derivation {
         static func copyable(of analysis: Structural.Analysis) -> [ExtensionDeclSyntax] {
             guard analysis.canRestoreCopyable else { return [] }
-            return [DeclSyntax(stringLiteral: "extension \(analysis.type): Swift::Copyable\(analysis.requirements(for: "Swift::Copyable")) {}")]
+            return [DeclSyntax(parsing: "extension \(analysis.type): Swift::Copyable\(analysis.requirements(for: "Swift::Copyable")) {}")]
                 .compactMap { $0.as(ExtensionDeclSyntax.self) }
         }
 
@@ -42,7 +41,7 @@
                     )
                 }
             }
-            return declarations.compactMap { DeclSyntax(stringLiteral: $0).as(ExtensionDeclSyntax.self) }
+            return declarations.compactMap { DeclSyntax(parsing: $0).as(ExtensionDeclSyntax.self) }
         }
 
         private static func equality(of analysis: Structural.Analysis) -> String {

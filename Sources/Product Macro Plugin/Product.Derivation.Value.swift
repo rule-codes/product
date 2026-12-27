@@ -1,7 +1,6 @@
 #if Macro
     import Algebra_Shape_Syntax
     import SwiftSyntax
-    import SwiftSyntaxBuilder
 
     extension Product.Derivation {
         enum Value {}
@@ -24,7 +23,7 @@
                 }
             )
             let access = parameters.map { storage.visibility(of: $0, setter: true) }.reduce(storage.access, min)
-            return [DeclSyntax(stringLiteral: try record.initializer(access: access.keyword, parameters: parameters.map(\.name)))]
+            return [DeclSyntax(parsing: try record.initializer(access: access.keyword, parameters: parameters.map(\.name)))]
         }
 
         static func draft(
@@ -80,7 +79,7 @@
             }
             return [
                 DeclSyntax(
-                    stringLiteral: """
+                    parsing: """
                         @Memberwise
                         \(readable.keyword)struct Draft {
                             \(properties.joined(separator: "\n"))
@@ -88,7 +87,7 @@
                         """
                 ),
                 DeclSyntax(
-                    stringLiteral: """
+                    parsing: """
                         \(readable.keyword)\(setter)var draft: Draft {
                             get { Draft(\(selected.map { "\($0.name): self.\($0.name)" }.joined(separator: ", "))) }
                             set { \(selected.map { "self.\($0.name) = newValue.\($0.name)" }.joined(separator: "\n")) }
@@ -96,7 +95,7 @@
                         """
                 ),
                 DeclSyntax(
-                    stringLiteral: """
+                    parsing: """
                         \(initializer.keyword)init(\(parameters.joined(separator: ", "))) {
                             \(assignments.joined(separator: "\n"))
                         }

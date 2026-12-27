@@ -13,11 +13,11 @@
             in context: some MacroExpansionContext
         ) throws -> [DeclSyntax] {
             guard let declaration = declaration.as(ProtocolDeclSyntax.self) else {
-                throw MacroExpansionErrorMessage("@Product applies to a protocol declaration only.")
+                throw Algebra.Shape.Failure("@Product applies to a protocol declaration only.")
             }
             let analysis = Algebra.Shape.Syntax.Requirements(declaration)
             guard analysis.diagnostics.isEmpty else {
-                throw MacroExpansionErrorMessage(
+                throw Algebra.Shape.Failure(
                     "@Product cannot represent every requirement: \(analysis.diagnostics.joined(separator: "; "))."
                 )
             }

@@ -7,8 +7,7 @@
     import Testing
 
     extension Allocations {
-        // WHY: set once and never mutated; the optimizer cannot fold the counted call.
-        nonisolated(unsafe) static let declaration: ProtocolDeclSyntax = Parser.parse(
+        static let declaration: ProtocolDeclSyntax = Parser.parse(
             source: """
                 protocol Shape {
                     associatedtype Unit
@@ -17,10 +16,7 @@
                 }
                 """
         ).statements.first!.item.as(ProtocolDeclSyntax.self)!
-        // WHY: set once and never mutated; the optimizer cannot fold the counted call.
-        nonisolated(unsafe) static let requirements = Algebra.Shape.Syntax.Requirements(Self.declaration)
-        // WHY: set once and never mutated; the optimizer cannot fold the counted call.
-        nonisolated(unsafe) static let name = "scaled"
+        static let name = "scaled"
 
         @Test
         func `Requirements.init(_:) by hand`() {
@@ -31,39 +27,44 @@
 
         @Test
         func `Requirements.associatedTypes by hand`() {
+            let requirements = Algebra.Shape.Syntax.Requirements(Self.declaration)
             Self.record("Algebra.Shape.Syntax.Requirements.associatedTypes", expected: 1) {
-                Benchmark.consume(Self.requirements.associatedTypes)
+                Benchmark.consume(requirements.associatedTypes)
             }
         }
 
         @Test
         func `Requirements.functions by hand`() {
+            let requirements = Algebra.Shape.Syntax.Requirements(Self.declaration)
             Self.record("Algebra.Shape.Syntax.Requirements.functions", expected: 1) {
-                Benchmark.consume(Self.requirements.functions)
+                Benchmark.consume(requirements.functions)
             }
         }
 
         @Test
         func `Requirements.properties by hand`() {
+            let requirements = Algebra.Shape.Syntax.Requirements(Self.declaration)
             Self.record("Algebra.Shape.Syntax.Requirements.properties", expected: 1) {
-                Benchmark.consume(Self.requirements.properties)
+                Benchmark.consume(requirements.properties)
             }
         }
 
         @Test
         func `Requirements.algebra by hand`() {
+            let requirements = Algebra.Shape.Syntax.Requirements(Self.declaration)
             Self.record("Algebra.Shape.Syntax.Requirements.algebra", expected: 120) {
                 do throws(Algebra.Shape.Failure) {
-                    Benchmark.consume(try Self.requirements.algebra)
+                    Benchmark.consume(try requirements.algebra)
                 } catch {}
             }
         }
 
         @Test
         func `Requirements.storage(functions:unlabelled:) by hand`() {
+            let requirements = Algebra.Shape.Syntax.Requirements(Self.declaration)
             Self.record("Algebra.Shape.Syntax.Requirements.storage(functions:unlabelled:)", expected: 202) {
                 do throws(Algebra.Shape.Failure) {
-                    Benchmark.consume(try Self.requirements.storage(functions: .hidden, unlabelled: []))
+                    Benchmark.consume(try requirements.storage(functions: .hidden, unlabelled: []))
                 } catch {}
             }
         }

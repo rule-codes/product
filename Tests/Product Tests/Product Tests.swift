@@ -111,6 +111,17 @@ extension `Product Tests`.`Products preserve component arity through operations 
     }
 
     @Test
+    func `hashing a product hashes its components in order`() {
+        var product = Hasher()
+        Product(1, "x", true).hash(into: &product)
+        var components = Hasher()
+        components.combine(1)
+        components.combine("x")
+        components.combine(true)
+        #expect(product.finalize() == components.finalize())
+    }
+
+    @Test
     func `comparable orders lexicographically by first differing position`() {
         let a = Product(1, "a", 0)
         let b = Product(1, "b", 0)

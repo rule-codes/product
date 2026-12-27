@@ -5,14 +5,10 @@
     import Testing
 
     extension Allocations {
-        // WHY: set once and never mutated; the optimizer cannot fold the counted call.
-        nonisolated(unsafe) static let one: Swift.Int = 1
-        // WHY: set once and never mutated; the optimizer cannot fold the counted call.
-        nonisolated(unsafe) static let pair = Product<Swift.Int, Swift.Int>(1, 2)
-        // WHY: set once and never mutated; the optimizer cannot fold the counted call.
-        nonisolated(unsafe) static let single = Product<Swift.Int>(1)
-        // WHY: set once and never mutated; the optimizer cannot fold the counted call.
-        nonisolated(unsafe) static let encoded = Swift.Array("[1,2]".utf8)
+        static let one: Swift.Int = 1
+        static let pair = Product<Swift.Int, Swift.Int>(1, 2)
+        static let single = Product<Swift.Int>(1)
+        static let encoded = Swift.Array("[1,2]".utf8)
 
         @Test
         func `Product.init(_:) by hand`() {

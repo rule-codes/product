@@ -2,7 +2,6 @@
     import Operation_Syntax
     import Product_Syntax
     import SwiftSyntax
-    import SwiftSyntaxBuilder
     import Algebra_Shape_Syntax
 
     extension Product {
@@ -14,7 +13,7 @@
             do throws(Algebra.Shape.Failure) {
                 return try derive(analysis, inheriting: context)
             } catch {
-                return [DeclSyntax(stringLiteral: "#error(\(String(reflecting: String(describing: error))))")]
+                return [DeclSyntax(parsing: "#error(\(String(reflecting: String(describing: error))))")]
             }
         }
 
@@ -54,7 +53,7 @@
                 .joined(separator: "\n\n")
             return [
                 DeclSyntax(
-                    stringLiteral: """
+                    parsing: """
                         \(stated ?? "")struct \(product)\(genericClause): \(semantic) {
                         \(members)
                         }

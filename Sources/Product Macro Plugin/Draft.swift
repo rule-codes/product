@@ -1,4 +1,5 @@
 #if Macro
+    import Algebra_Shape_Syntax
     import SwiftSyntax
     import SwiftSyntaxMacros
 
@@ -12,11 +13,11 @@
             in context: some MacroExpansionContext
         ) throws -> [DeclSyntax] {
             let arguments = node.arguments?.as(LabeledExprListSyntax.self) ?? []
-            let excluded = try arguments.map { argument throws(MacroExpansionErrorMessage) -> String in
+            let excluded = try arguments.map { argument throws(Algebra.Shape.Failure) -> String in
                 guard let literal = argument.expression.as(StringLiteralExprSyntax.self), literal.segments.count == 1,
                     let text = literal.segments.first?.as(StringSegmentSyntax.self)
                 else {
-                    throw MacroExpansionErrorMessage("Draft exclusions must be literal stored-property names.")
+                    throw Algebra.Shape.Failure("Draft exclusions must be literal stored-property names.")
                 }
                 return text.content.text
             }

@@ -68,15 +68,14 @@
                     }
                 }
 
-                let overloaded = Set(
-                    Dictionary(
-                        grouping: coordinates.compactMap { coordinate -> String? in
-                            guard case .function(let function) = coordinate else { return nil }
-                            return function.name.text
-                        },
-                        by: { $0 }
-                    ).filter { $0.value.count > 1 }.keys
+                let operations = Dictionary(
+                    grouping: coordinates.compactMap { coordinate -> String? in
+                        guard case .function(let function) = coordinate else { return nil }
+                        return function.name.text
+                    },
+                    by: { $0 }
                 )
+                let overloaded = Set(operations.filter { $0.value.count > 1 }.keys)
                 let properties = Set(
                     coordinates.compactMap { coordinate -> String? in
                         guard case .property(let property) = coordinate else { return nil }
@@ -84,6 +83,7 @@
                     }
                 )
                 var taken = properties
+                for name in operations.keys where !overloaded.contains(name) { taken.insert(name) }
                 self.coordinates = coordinates.map { coordinate in
                     guard case .function(var function) = coordinate else { return coordinate }
                     let name = function.name.text
@@ -320,9 +320,8 @@
         }
 
         private static func namesAssociatedType(_ token: TokenSyntax, _ associated: Set<String>) -> Bool {
-            guard let base = token.parent?.as(IdentifierTypeSyntax.self), let member = base.parent?.as(MemberTypeSyntax.self)
-            else { return false }
-            return member.baseType.id == base.id && associated.contains(member.name.text)
+            guard let member = token.parent?.as(IdentifierTypeSyntax.self)?.parent?.as(MemberTypeSyntax.self) else { return false }
+            return associated.contains(member.name.text)
         }
 
         private static func contains(_ node: some SyntaxProtocol, where matches: (Syntax) -> Bool) -> Bool {

@@ -1,4 +1,5 @@
 #if Macro
+    import Algebra_Shape_Syntax
     import SwiftSyntax
     import SwiftSyntaxMacros
 
@@ -14,7 +15,7 @@
         ) throws -> [ExtensionDeclSyntax] {
             let analysis = try Structural.Analysis(declaration, type: type)
             guard analysis.suppressesCopyable, !analysis.parameters.isEmpty else {
-                throw MacroExpansionErrorMessage("_Structural requires a generated generic noncopyable sum.")
+                throw Algebra.Shape.Failure("_Structural requires a generated generic noncopyable sum.")
             }
             return Structural.Derivation.copyable(of: analysis)
                 + ["Swift.Equatable", "Swift.Hashable", "Swift.Sendable"].flatMap {

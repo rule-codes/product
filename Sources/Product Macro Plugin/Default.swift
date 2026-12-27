@@ -1,4 +1,5 @@
 #if Macro
+    import Algebra_Shape_Syntax
     import SwiftSyntax
     import SwiftSyntaxMacros
 
@@ -13,7 +14,7 @@
             guard let variable = declaration.as(VariableDeclSyntax.self), variable.bindingSpecifier.tokenKind == .keyword(.let),
                 variable.bindings.allSatisfy({ $0.initializer == nil })
             else {
-                throw MacroExpansionErrorMessage("Default is for a constant without an initial value; a variable states its own.")
+                throw Algebra.Shape.Failure("Default is for a constant without an initial value; a variable states its own.")
             }
             return []
         }

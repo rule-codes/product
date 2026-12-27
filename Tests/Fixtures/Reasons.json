@@ -1,0 +1,30 @@
+[
+  {
+    "place": "Sources/Product Macro Plugin/DeclSyntax.swift init unseen",
+    "digest": "d05b868a914969a2-4db245bd264f47c2",
+    "claim": "safe",
+    "reason": "The initializer hands over one String, `source`, and swift-syntax parses every String: text that is no declaration becomes a node that holds an error, and nothing stops. The callers only build that String.",
+    "writer": 10000
+  },
+  {
+    "place": "Sources/Product Macro Plugin/Product.Derivation.swift derive unseen",
+    "digest": "0b1f5476f277ae76-7c2b4784156d0405",
+    "claim": "safe",
+    "reason": "`replacing(_:with:)` takes every pattern and every replacement, and returns the text unchanged where the pattern is not found. The pattern handed over starts with the constant `self._`, so it is never empty.",
+    "writer": 10000
+  },
+  {
+    "place": "Sources/Product Syntax/Algebra.Shape.Syntax.Requirements.swift Algebra.Shape.Syntax.Requirements.storage unrun",
+    "digest": "2c9d80c9df72ac3f",
+    "claim": "unreachable",
+    "reason": "The coordinates come from `algebra`, which names exactly the `storage` of each of `functions` and the name of each of `properties`. A name that is no function's is therefore a property's, and is found. The lookup by name returns an optional, so the compiler asks for this branch.",
+    "writer": 10000
+  },
+  {
+    "place": "Sources/Product Syntax/Algebra.Shape.Syntax.Requirements.swift Algebra.Shape.Syntax.Requirements.storage unrun",
+    "digest": "8cc1f9e7c0ef3783",
+    "claim": "unreachable",
+    "reason": "Only the `guard` in the closure above can throw here, and it never does: `algebra` names only what `functions` and `properties` hold. `Algebra.Shape.Syntax.Record.init(_:representation:)` rethrows without a type, so the compiler asks for this `catch`.",
+    "writer": 10000
+  }
+]
