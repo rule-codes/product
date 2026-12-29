@@ -122,9 +122,9 @@
                             }
 
                             struct Product<Input: ~Copyable, Output: ~Copyable>: `Protocol` {
-                                private let `_transform`: (borrowing Input, consuming Output) -> Void
+                                private let `_transform`: (borrowing Input, consuming Output) -> Swift.Void
 
-                                init(transform: @escaping (borrowing Input, consuming Output) -> Void) {
+                                init(transform: @escaping (borrowing Input, consuming Output) -> Swift.Void) {
                                     self.`_transform` = transform
                                 }
 
@@ -157,9 +157,9 @@
                             }
 
                             struct Product<Value>: `Protocol` {
-                                private let `_mutate`: (inout Value) -> Void
+                                private let `_mutate`: (inout Value) -> Swift.Void
 
-                                init(mutate: @escaping (inout Value) -> Void) {
+                                init(mutate: @escaping (inout Value) -> Swift.Void) {
                                     self.`_mutate` = mutate
                                 }
 

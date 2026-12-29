@@ -46,7 +46,7 @@
                 try parsed("protocol P: Sendable & Hashable { func f() }", as: ProtocolDeclSyntax.self)
             )
 
-            #expect(try analysis.storage().fields.map(\.type) == ["@Sendable () -> Void"])
+            #expect(try analysis.storage().fields.map(\.type) == ["@Sendable () -> Swift.Void"])
         }
 
         @Test(arguments: [
