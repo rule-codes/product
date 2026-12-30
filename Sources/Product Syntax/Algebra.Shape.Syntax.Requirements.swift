@@ -5,7 +5,7 @@
 
     extension Algebra.Shape.Syntax {
         // UNFROZEN: a protocol reading that gains fields as the product macro grows.
-        public struct Requirements {
+        public struct Requirements: Sendable {
             public let declaration: ProtocolDeclSyntax
             public let access: DeclModifierSyntax?
             public let coordinates: [Coordinate]
