@@ -1,12 +1,5 @@
 [
   {
-    "place": "Sources/Product Macro Plugin/Product.Derivation.swift derive unseen",
-    "digest": "54cf930bddd2831f-8b4db192f92d04e7",
-    "claim": "safe",
-    "reason": "`replacing(_:with:)` takes every pattern and every replacement, and returns the text unchanged where the pattern is not found. The pattern handed over starts with the constant `self._`, so it is never empty.",
-    "writer": 10000
-  },
-  {
     "place": "Sources/Product Syntax/Algebra.Shape.Syntax.Requirements.swift Algebra.Shape.Syntax.Requirements.storage unrun",
     "digest": "2c9d80c9df72ac3f",
     "claim": "unreachable",
