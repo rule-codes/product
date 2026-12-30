@@ -1,14 +1,7 @@
 [
   {
-    "place": "Sources/Product Macro Plugin/DeclSyntax.swift init unseen",
-    "digest": "d05b868a914969a2-4db245bd264f47c2",
-    "claim": "safe",
-    "reason": "The initializer hands over one String, `source`, and swift-syntax parses every String: text that is no declaration becomes a node that holds an error, and nothing stops. The callers only build that String.",
-    "writer": 10000
-  },
-  {
     "place": "Sources/Product Macro Plugin/Product.Derivation.swift derive unseen",
-    "digest": "0b1f5476f277ae76-7c2b4784156d0405",
+    "digest": "54cf930bddd2831f-8b4db192f92d04e7",
     "claim": "safe",
     "reason": "`replacing(_:with:)` takes every pattern and every replacement, and returns the text unchanged where the pattern is not found. The pattern handed over starts with the constant `self._`, so it is never empty.",
     "writer": 10000
