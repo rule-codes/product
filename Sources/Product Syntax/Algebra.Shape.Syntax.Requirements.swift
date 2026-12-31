@@ -138,7 +138,7 @@
             }
         }
 
-        package static func escaping(_ type: TypeSyntax) -> String {
+        public static func escaping(_ type: TypeSyntax) -> String {
             isFunction(type) ? "@escaping " : ""
         }
 
