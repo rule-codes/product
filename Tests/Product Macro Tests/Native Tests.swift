@@ -1,5 +1,6 @@
 #if Macro
     import Product_Macro
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     private enum Native {
@@ -7,7 +8,7 @@
         protocol Ports: Sendable { func ready() -> Bool }
     }
 
-    @Test(.timeLimit(.minutes(1))) private func `protocol native sendable controls product storage`() async {
+    @Test(.hang) private func `protocol native sendable controls product storage`() async {
         let value = Native.Product(ready: { true })
         #expect(await Task.detached { value.ready() }.value)
     }

@@ -1,5 +1,6 @@
 #if Macro
     import Product_Macro
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     private enum Greeting {
@@ -67,7 +68,7 @@
     extension `Derivation Tests`.`Product Derivation Tests` {
         @Suite
         struct Consumer {
-            @Test(.timeLimit(.minutes(1)))
+            @Test(.hang)
             func `generated product carries an effectful operation`() async throws {
                 let product = Greeting.Product(greet: { name in "Hello, \(name)!" })
                 let greeting = try await use(product)
@@ -101,7 +102,7 @@
                 #expect(value == 42)
             }
 
-            @Test(.timeLimit(.minutes(1)))
+            @Test(.hang)
             func `nested semantic protocol derives its conforming product`() async throws {
                 let counter = Counter.Product(increment: { $0 + 1 })
                 let example = Example.Product(
