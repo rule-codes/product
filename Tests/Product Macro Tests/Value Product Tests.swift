@@ -35,14 +35,15 @@
         @Default(Kind.url) let kind: Kind
         @Default(nil) let note: String?
         @Default([]) let traits: [String]
+        @Default([:]) let counts: [String: Int]
         @Default(10_000) let rows: UInt
     }
 
     @Test private func `initializer gives a constant its stated default`() {
-        let stated = DefaultedRecord(name: "a", kind: .path, note: "b", traits: ["c"], rows: 1)
-        #expect(stated.kind == .path && stated.note == "b" && stated.traits == ["c"] && stated.rows == 1)
+        let stated = DefaultedRecord(name: "a", kind: .path, note: "b", traits: ["c"], counts: ["d": 2], rows: 1)
+        #expect(stated.kind == .path && stated.note == "b" && stated.traits == ["c"] && stated.counts == ["d": 2] && stated.rows == 1)
         let bare = DefaultedRecord(name: "a")
-        #expect(bare.kind == .url && bare.note == nil && bare.traits.isEmpty && bare.rows == 10_000)
+        #expect(bare.kind == .url && bare.note == nil && bare.traits.isEmpty && bare.counts.isEmpty && bare.rows == 10_000)
     }
 
     @Test private func `initializer keeps attributed closures`() {
