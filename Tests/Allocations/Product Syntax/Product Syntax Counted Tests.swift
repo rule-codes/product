@@ -17,11 +17,22 @@
                 """
         ).statements.first!.item.as(ProtocolDeclSyntax.self)!
         static let name = "scaled"
+        static let closure: TypeSyntax = {
+            var parser = Parser("(@Sendable (Int) -> Int)")
+            return TypeSyntax.parse(from: &parser)
+        }()
 
         @Test
         func `Requirements.init(_:) by hand`() {
             Self.record("Algebra.Shape.Syntax.Requirements.init(_:)", expected: 168) {
                 Benchmark.consume(Algebra.Shape.Syntax.Requirements(Self.declaration))
+            }
+        }
+
+        @Test
+        func `Requirements.escaping(_:) by hand`() {
+            Self.record("Algebra.Shape.Syntax.Requirements.escaping(_:)", expected: 0) {
+                Benchmark.consume(Algebra.Shape.Syntax.Requirements.escaping(Self.closure))
             }
         }
 
