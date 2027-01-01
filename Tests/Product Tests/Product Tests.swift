@@ -18,8 +18,6 @@ extension `Product Tests`.`Products preserve component arity through operations 
     @Suite struct `No product boundary cases are defined` {}
 
     @Suite struct `No product integration cases are defined` {}
-
-    @Suite(.serialized) struct `No product performance cases are defined` {}
 }
 
 extension `Product Tests`.`Products preserve component arity through operations and checked conformances`.`Product operations preserve positional values arity and capabilities` {
